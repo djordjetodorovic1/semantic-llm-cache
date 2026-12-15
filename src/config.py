@@ -9,9 +9,13 @@ load_dotenv()
 
 EMBEDDING_MODEL: str = "gemini-embedding-2"
 LLM_MODEL: str = "gemini-3.5-flash-lite"
+# LLM_MODEL: str = "gemini-3.8-flash"
 EMBEDDING_DIMENSION: int = 3072
 QDRANT_PATH: str = "./qdrant_data"
 QDRANT_COLLECTION_NAME: str = "semantic_cache"
+DEFAULT_SIMILARITY_THRESHOLD: float = 0.90
+SUPPORTED_SIMILARITY_THRESHOLDS: tuple[float, ...] = (0.80, 0.90, 0.95)
+DEFAULT_TTL_SECONDS: int = 86400  # 24 hours in seconds
 
 
 def get_gemini_api_key() -> str:

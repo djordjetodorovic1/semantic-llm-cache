@@ -1,66 +1,51 @@
-"""Demonstration script for the initial Semantic Cache infrastructure"""
+"""CLI entry point for querying the Semantic Cache"""
 
-import sys
-from src.embeddings import generate_embedding
-from src.llm import generate_answer
-from src.qdrant_store import ensure_collection, get_qdrant_client, insert_entry, search_similar
+import argparse
+from src.config import DEFAULT_SIMILARITY_THRESHOLD
+from src.semantic_cache import get_answer, get_cache_stats
 
 
-def get_question_from_user() -> str:
-    """Read a question from CLI arguments or interactive prompt."""
-    if len(sys.argv) > 1:
-        return " ".join(sys.argv[1:]).strip()
-
-    question = input("Enter your question: ").strip()
-    if not question:
-        raise ValueError("Question cannot be empty.")
-    return question
+def parse_args() -> argparse.Namespace:
+    """Parse optional CLI question and similarity threshold arguments"""
+    parser = argparse.ArgumentParser(
+        description="Query the Semantic Cache for LLM answers."
+    )
+    parser.add_argument(
+        "question",
+        nargs="*",
+        help="Question to ask. If omitted, you will be prompted interactively.",
+    )
+    parser.add_argument(
+        "--threshold",
+        type=float,
+        default=DEFAULT_SIMILARITY_THRESHOLD,
+        help=f"Cosine similarity threshold in [0.0, 1.0] (default: {DEFAULT_SIMILARITY_THRESHOLD}).",
+    )
+    return parser.parse_args()
 
 
 def main() -> None:
-    """Run an end-to-end demonstration: embed, answer, store, and query Qdrant"""
-    question = get_question_from_user()
-    print(f"\nQuestion: {question}")
+    """Run a Semantic Cache query and display status, match info, answer, and stats"""
+    args = parse_args()
+    question = " ".join(args.question).strip()
+    if not question:
+        question = input("Enter your question: ").strip()
 
-    print("Generating embedding...")
-    embedding = generate_embedding(question)
-    print(f"Embedding generated (dimension: {len(embedding)}).")
+    result = get_answer(question=question, threshold=args.threshold)
+    stats = get_cache_stats()
 
-    print("Generating answer from Gemini LLM...")
-    answer = generate_answer(question)
-    print(f"Answer: {answer}")
-
-    client = get_qdrant_client()
-    try:
-        ensure_collection(client)
-
-        print("Performing similarity search with the same embedding...")
-        results = search_similar(client=client, query_embedding=embedding, limit=1)
-
-        point_id = insert_entry(
-                    client=client,
-                    question=question,
-                    answer=answer,
-                    embedding=embedding,
-                )
-        print(f"\nStored entry in Qdrant with ID: {point_id}")
-        
-        if not results:
-            print("No matching entries found in Qdrant.")
-            return
-
-        top_match = results[0]
-        payload = top_match.payload or {}
-        print("\n--- Retrieved Match ---")
-        print(f"Score: {top_match.score:.4f}")
-        print(f"Question: {payload.get('question')}")
-        print(f"Answer: {payload.get('answer')}")
-        print(f"Created at: {payload.get('created_at')}")
-        print(f"Expires at: {payload.get('expires_at')}")
-
-        
-    finally:
-        client.close()
+    print(f"\nCache Status: CACHE {result['cache_status']}")
+    print(f"Threshold: {result['threshold']:.2f}")
+    if result["similarity_score"] is not None:
+        print(f"Similarity Score: {result['similarity_score']:.4f}")
+    if result["matched_question"] is not None:
+        print(f"Matched Question: {result['matched_question']}")
+    print(f"LLM Called: {result['llm_called']}")
+    print(f"\nAnswer:\n{result['answer']}")
+    print(
+        f"\nCache Statistics -> Hits: {stats['hits']}, "
+        f"Misses: {stats['misses']}"
+    )
 
 
 if __name__ == "__main__":

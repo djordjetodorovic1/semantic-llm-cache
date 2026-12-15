@@ -1,20 +1,32 @@
 """Local Qdrant vector store module for semantic cache storage and search"""
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, PointStruct, ScoredPoint, VectorParams
+from qdrant_client.models import (
+    Distance,
+    FieldCondition,
+    Filter,
+    PointStruct,
+    Range,
+    ScoredPoint,
+    VectorParams,
+)
 from src.config import (
+    DEFAULT_TTL_SECONDS,
     EMBEDDING_DIMENSION,
     QDRANT_COLLECTION_NAME,
     QDRANT_PATH,
 )
 
 
-def get_qdrant_client(path: str = QDRANT_PATH) -> QdrantClient:
-    """Create and return a QdrantClient running in local persistence mode."""
-    return QdrantClient(path=path)
+def _validate_dimension(vector: list[float]) -> None:
+    """Validate that the vector matches the configured embedding dimension"""
+    if len(vector) != EMBEDDING_DIMENSION:
+        raise ValueError(
+            f"Expected embedding dimension {EMBEDDING_DIMENSION}, got {len(vector)}."
+        )
 
 
 def ensure_collection(
@@ -33,32 +45,45 @@ def ensure_collection(
         )
 
 
+def get_qdrant_client(
+    path: str = QDRANT_PATH,
+    collection_name: str = QDRANT_COLLECTION_NAME,
+) -> QdrantClient:
+    """Create a local QdrantClient and ensure the target collection exists"""
+    client = QdrantClient(path=path)
+    try:
+        ensure_collection(client=client, collection_name=collection_name)
+    except Exception:
+        client.close()
+        raise
+    return client
+
+
 def insert_entry(
     client: QdrantClient,
     question: str,
     answer: str,
     embedding: list[float],
     collection_name: str = QDRANT_COLLECTION_NAME,
-    ttl_seconds: int = 86400,
+    ttl_seconds: int = DEFAULT_TTL_SECONDS,
     point_id: str | None = None,
+    created_at: float | None = None,
+    expires_at: float | None = None,
 ) -> str:
     """Insert a question, answer, and embedding vector into Qdrant using PointStruct"""
-    if len(embedding) != EMBEDDING_DIMENSION:
-        raise ValueError(
-            f"Expected embedding dimension {EMBEDDING_DIMENSION}, got {len(embedding)}."
-        )
+    _validate_dimension(embedding)
+    if ttl_seconds <= 0 and expires_at is None:
+        raise ValueError("ttl_seconds must be greater than 0.")
 
-    ensure_collection(client=client, collection_name=collection_name)
-
-    now = datetime.now(timezone.utc)
-    expires = now + timedelta(seconds=ttl_seconds)
+    now_ts = created_at if created_at is not None else datetime.now(timezone.utc).timestamp()
+    expires_ts = expires_at if expires_at is not None else now_ts + float(ttl_seconds)
     record_id = point_id or str(uuid4())
 
     payload: dict[str, Any] = {
         "question": question,
         "answer": answer,
-        "created_at": now.isoformat(),
-        "expires_at": expires.isoformat(),
+        "created_at": float(now_ts),
+        "expires_at": float(expires_ts),
     }
 
     point = PointStruct(
@@ -79,18 +104,30 @@ def search_similar(
     query_embedding: list[float],
     limit: int = 1,
     collection_name: str = QDRANT_COLLECTION_NAME,
+    exclude_expired: bool = True,
+    now_timestamp: float | None = None,
 ) -> list[ScoredPoint]:
     """Search Qdrant for the most similar stored vectors using cosine similarity."""
-    if len(query_embedding) != EMBEDDING_DIMENSION:
-        raise ValueError(
-            f"Expected query embedding dimension {EMBEDDING_DIMENSION}, got {len(query_embedding)}."
-        )
+    _validate_dimension(query_embedding)
 
-    ensure_collection(client=client, collection_name=collection_name)
+    query_filter: Filter | None = None
+    if exclude_expired:
+        current_ts = (
+            now_timestamp if now_timestamp is not None else datetime.now(timezone.utc).timestamp()
+        )
+        query_filter = Filter(
+            must=[
+                FieldCondition(
+                    key="expires_at",
+                    range=Range(gt=current_ts),
+                )
+            ]
+        )
 
     response = client.query_points(
         collection_name=collection_name,
         query=query_embedding,
+        query_filter=query_filter,
         limit=limit,
         with_payload=True,
     )
