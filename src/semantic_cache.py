@@ -87,12 +87,14 @@ def get_answer(
 
         best_score: float | None = None
         best_question: str | None = None
+        best_candidate_id: str | None = None
 
         if candidates:
             best_match = candidates[0]
             payload = best_match.payload or {}
             best_score = float(best_match.score)
             best_question = payload.get("question")
+            best_candidate_id = payload.get("question_id")
             cached_answer = payload.get("answer")
 
             if cached_answer and best_score >= effective_threshold:
@@ -101,6 +103,8 @@ def get_answer(
                     "answer": cached_answer,
                     "cache_status": "HIT",
                     "similarity_score": best_score,
+                    "matched_question_id": best_candidate_id,
+                    "best_candidate_id": best_candidate_id,
                     "matched_question": best_question,
                     "embedding_called": True,
                     "llm_called": False,
@@ -132,6 +136,8 @@ def get_answer(
             "answer": answer,
             "cache_status": "MISS",
             "similarity_score": best_score,
+            "matched_question_id": None,
+            "best_candidate_id": best_candidate_id,
             "matched_question": best_question,
             "embedding_called": True,
             "llm_called": True,

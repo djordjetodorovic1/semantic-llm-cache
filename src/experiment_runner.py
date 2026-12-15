@@ -25,6 +25,9 @@ CSV_COLUMNS: list[str] = [
     "threshold",
     "cache_status",
     "similarity_score",
+    "matched_question_id",
+    "best_candidate_id",
+    "matched_question",
     "response_time_seconds",
     "embedding_called",
     "llm_called",
@@ -91,19 +94,16 @@ def _close_gemini_client(client: Any) -> None:
 def _build_unique_result_paths(
     results_dir: Path,
     tag: str,
-    run_timestamp: str,
 ) -> tuple[Path, Path]:
     """Generate non-overwriting CSV and JSON output paths inside results_dir"""
     results_dir.mkdir(parents=True, exist_ok=True)
-    suffix = ""
-    counter = 0
+    counter = 1
     while True:
-        csv_path = results_dir / f"questions_{tag}_{run_timestamp}{suffix}.csv"
-        json_path = results_dir / f"summary_{tag}_{run_timestamp}{suffix}.json"
+        csv_path = results_dir / f"questions_{tag}_{counter}.csv"
+        json_path = results_dir / f"summary_{tag}_{counter}.json"
         if not csv_path.exists() and not json_path.exists():
             return csv_path, json_path
         counter += 1
-        suffix = f"_{counter}"
 
 
 def _save_results(
@@ -111,13 +111,11 @@ def _save_results(
     summary: dict[str, Any],
     results_dir: str | Path,
     tag: str,
-    run_timestamp: str,
 ) -> tuple[Path, Path]:
     """Write per-question CSV and aggregate JSON summary to disk"""
     csv_path, json_path = _build_unique_result_paths(
         results_dir=Path(results_dir),
         tag=tag,
-        run_timestamp=run_timestamp,
     )
     df = pd.DataFrame(rows, columns=CSV_COLUMNS)
     df.to_csv(csv_path, index=False, encoding="utf-8")
@@ -201,6 +199,9 @@ def run_semantic_cache_experiment(
                         "threshold": effective_threshold,
                         "cache_status": status,
                         "similarity_score": result["similarity_score"],
+                        "matched_question_id": result.get("matched_question_id"),
+                        "best_candidate_id": result.get("best_candidate_id"),
+                        "matched_question": result.get("matched_question"),
                         "response_time_seconds": elapsed,
                         "embedding_called": emb_called,
                         "llm_called": llm_called,
@@ -228,6 +229,9 @@ def run_semantic_cache_experiment(
                         "threshold": effective_threshold,
                         "cache_status": "N/A",
                         "similarity_score": None,
+                        "matched_question_id": None,
+                        "best_candidate_id": None,
+                        "matched_question": None,
                         "response_time_seconds": elapsed,
                         "embedding_called": emb_attempted,
                         "llm_called": llm_attempted,
@@ -272,7 +276,6 @@ def run_semantic_cache_experiment(
             summary=summary,
             results_dir=results_dir,
             tag=threshold_label,
-            run_timestamp=run_ts,
         )
 
     return {
@@ -291,7 +294,6 @@ def run_no_cache_experiment(
     questions = load_questions(questions_file)
 
     now_utc = datetime.now(timezone.utc)
-    run_ts = now_utc.strftime("%Y%m%d_%H%M%S")
 
     gemini_client = None
     rows: list[dict[str, Any]] = []
@@ -322,6 +324,9 @@ def run_no_cache_experiment(
                         "threshold": None,
                         "cache_status": "N/A",
                         "similarity_score": None,
+                        "matched_question_id": None,
+                        "best_candidate_id": None,
+                        "matched_question": None,
                         "response_time_seconds": elapsed,
                         "embedding_called": False,
                         "llm_called": True,
@@ -340,6 +345,9 @@ def run_no_cache_experiment(
                         "threshold": None,
                         "cache_status": "N/A",
                         "similarity_score": None,
+                        "matched_question_id": None,
+                        "best_candidate_id": None,
+                        "matched_question": None,
                         "response_time_seconds": elapsed,
                         "embedding_called": False,
                         "llm_called": True,
@@ -375,7 +383,6 @@ def run_no_cache_experiment(
             summary=summary,
             results_dir=results_dir,
             tag="no_cache",
-            run_timestamp=run_ts,
         )
 
     return {
