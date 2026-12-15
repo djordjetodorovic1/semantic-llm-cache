@@ -1,0 +1,535 @@
+{
+  "title": "Semantic cache test set (50 questions)",
+  "language": "en",
+  "domain": "Databases, vector search and LLM/RAG concepts",
+  "usage": [
+    "Run the questions in order (Q01 to Q50) against the cache-in-front-of-LLM pipeline.",
+    "Q01-Q30 are first occurrences and populate the cache; Q31-Q50 are paraphrases of Q01-Q20 and should hit.",
+    "Repeat the full run for similarity thresholds 0.80, 0.90 and 0.95 with an empty cache each time."
+  ],
+  "thresholds_to_test": [
+    0.8,
+    0.9,
+    0.95
+  ],
+  "composition": {
+    "total": 50,
+    "paraphrased": 20,
+    "originals_with_a_paraphrase": 20,
+    "hard_negatives": 8,
+    "distinct_unrelated": 2,
+    "paraphrase_levels": {
+      "light": 6,
+      "medium": 8,
+      "heavy": 6
+    }
+  },
+  "metric_definitions": {
+    "true_positive": "paraphrase (expected_cache_hit = true) answered from cache",
+    "false_negative": "paraphrase that missed the cache (lost savings)",
+    "false_positive": "hard_negative/distinct/original question answered from cache with a wrong cached answer",
+    "true_negative": "non-paraphrase question correctly sent to the LLM"
+  },
+  "questions": [
+    {
+      "id": "Q01",
+      "question": "What is the difference between a primary key and a foreign key in a relational database?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q02",
+      "question": "How does the MATCH clause work in Neo4j Cypher?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q03",
+      "question": "What is retrieval-augmented generation (RAG) and why is it used?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q04",
+      "question": "How is cosine similarity calculated between two vectors?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q05",
+      "question": "What does ACID stand for in database transactions?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q06",
+      "question": "When should I use a graph database instead of a relational database?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q07",
+      "question": "What is an HNSW index and how does it speed up vector search?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q08",
+      "question": "How do I create an index on a column in PostgreSQL?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q09",
+      "question": "What is the purpose of database normalization?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q10",
+      "question": "What is a token in the context of large language models?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q11",
+      "question": "How does Qdrant store and search vectors?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q12",
+      "question": "What is the CAP theorem?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q13",
+      "question": "How can I reduce hallucinations in LLM responses?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q14",
+      "question": "What is the difference between a clustered and a non-clustered index?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q15",
+      "question": "How does the pgvector extension add vector search to PostgreSQL?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q16",
+      "question": "What is an embedding in machine learning?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q17",
+      "question": "How do I find the shortest path between two nodes in Neo4j?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q18",
+      "question": "What is the difference between SQL and NoSQL databases?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q19",
+      "question": "What is chunking in a RAG pipeline and why does chunk size matter?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q20",
+      "question": "How does a time-to-live (TTL) setting work in a cache?",
+      "role": "original",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "First occurrence; should be a cache miss and populate the cache."
+    },
+    {
+      "id": "Q21",
+      "question": "What is the difference between a primary key and a unique key in a relational database?",
+      "role": "hard_negative",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": "Q01",
+      "note": "Lexically close to Q01 but different meaning (Unique key instead of foreign key). A hit here is a false positive."
+    },
+    {
+      "id": "Q22",
+      "question": "How does the CREATE clause work in Neo4j Cypher?",
+      "role": "hard_negative",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": "Q02",
+      "note": "Lexically close to Q02 but different meaning (CREATE instead of MATCH). A hit here is a false positive."
+    },
+    {
+      "id": "Q23",
+      "question": "What is the difference between retrieval-augmented generation and fine-tuning?",
+      "role": "hard_negative",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": "Q03",
+      "note": "Lexically close to Q03 but different meaning (Compares RAG with fine-tuning instead of defining RAG). A hit here is a false positive."
+    },
+    {
+      "id": "Q24",
+      "question": "How is Euclidean distance calculated between two vectors?",
+      "role": "hard_negative",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": "Q04",
+      "note": "Lexically close to Q04 but different meaning (Euclidean distance instead of cosine similarity). A hit here is a false positive."
+    },
+    {
+      "id": "Q25",
+      "question": "What does BASE stand for in distributed databases?",
+      "role": "hard_negative",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": "Q05",
+      "note": "Lexically close to Q05 but different meaning (BASE instead of ACID). A hit here is a false positive."
+    },
+    {
+      "id": "Q26",
+      "question": "When should I use a relational database instead of a graph database?",
+      "role": "hard_negative",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": "Q06",
+      "note": "Lexically close to Q06 but different meaning (Inverted question, opposite recommendation). A hit here is a false positive."
+    },
+    {
+      "id": "Q27",
+      "question": "How do I drop an index on a column in PostgreSQL?",
+      "role": "hard_negative",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": "Q08",
+      "note": "Lexically close to Q08 but different meaning (Dropping instead of creating an index). A hit here is a false positive."
+    },
+    {
+      "id": "Q28",
+      "question": "What is the difference between a token and an embedding in large language models?",
+      "role": "hard_negative",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": "Q10",
+      "note": "Lexically close to Q10 but different meaning (Contrasts token with embedding). A hit here is a false positive."
+    },
+    {
+      "id": "Q29",
+      "question": "How do I back up a Neo4j database?",
+      "role": "distinct",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "Unrelated to other questions; should be a cache miss."
+    },
+    {
+      "id": "Q30",
+      "question": "What is the difference between precision and recall in information retrieval?",
+      "role": "distinct",
+      "expected_cache_hit": false,
+      "paraphrase_of": null,
+      "paraphrase_level": null,
+      "hard_negative_of": null,
+      "note": "Unrelated to other questions; should be a cache miss."
+    },
+    {
+      "id": "Q31",
+      "question": "Can you explain how a primary key differs from a foreign key in an RDBMS?",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q01",
+      "paraphrase_level": "light",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q01; should be a cache hit returning the answer cached for Q01."
+    },
+    {
+      "id": "Q32",
+      "question": "In Cypher for Neo4j, what is the MATCH keyword used for and how do I use it?",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q02",
+      "paraphrase_level": "medium",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q02; should be a cache hit returning the answer cached for Q02."
+    },
+    {
+      "id": "Q33",
+      "question": "Why do people combine LLMs with a retrieval step, i.e. what is RAG?",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q03",
+      "paraphrase_level": "medium",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q03; should be a cache hit returning the answer cached for Q03."
+    },
+    {
+      "id": "Q34",
+      "question": "What is the formula for computing the cosine similarity of two vectors?",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q04",
+      "paraphrase_level": "light",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q04; should be a cache hit returning the answer cached for Q04."
+    },
+    {
+      "id": "Q35",
+      "question": "What do the letters in ACID mean for database transactions?",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q05",
+      "paraphrase_level": "light",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q05; should be a cache hit returning the answer cached for Q05."
+    },
+    {
+      "id": "Q36",
+      "question": "My data is full of many-to-many relationships; should I pick a graph DB over a relational DB?",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q06",
+      "paraphrase_level": "heavy",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q06; should be a cache hit returning the answer cached for Q06."
+    },
+    {
+      "id": "Q37",
+      "question": "How does HNSW indexing make nearest-neighbor search over vectors faster?",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q07",
+      "paraphrase_level": "medium",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q07; should be a cache hit returning the answer cached for Q07."
+    },
+    {
+      "id": "Q38",
+      "question": "How can I add an index to a column in Postgres?",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q08",
+      "paraphrase_level": "light",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q08; should be a cache hit returning the answer cached for Q08."
+    },
+    {
+      "id": "Q39",
+      "question": "Why do we normalize tables in database design?",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q09",
+      "paraphrase_level": "medium",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q09; should be a cache hit returning the answer cached for Q09."
+    },
+    {
+      "id": "Q40",
+      "question": "In LLMs, what exactly is meant by a 'token'?",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q10",
+      "paraphrase_level": "medium",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q10; should be a cache hit returning the answer cached for Q10."
+    },
+    {
+      "id": "Q41",
+      "question": "Walk me through how vectors get stored and queried in Qdrant.",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q11",
+      "paraphrase_level": "heavy",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q11; should be a cache hit returning the answer cached for Q11."
+    },
+    {
+      "id": "Q42",
+      "question": "Can you explain the CAP theorem for distributed systems?",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q12",
+      "paraphrase_level": "medium",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q12; should be a cache hit returning the answer cached for Q12."
+    },
+    {
+      "id": "Q43",
+      "question": "What techniques help make a language model less likely to make things up?",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q13",
+      "paraphrase_level": "heavy",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q13; should be a cache hit returning the answer cached for Q13."
+    },
+    {
+      "id": "Q44",
+      "question": "How do clustered indexes differ from non-clustered ones?",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q14",
+      "paraphrase_level": "light",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q14; should be a cache hit returning the answer cached for Q14."
+    },
+    {
+      "id": "Q45",
+      "question": "What does the pgvector extension do to let Postgres handle similarity search on vectors?",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q15",
+      "paraphrase_level": "heavy",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q15; should be a cache hit returning the answer cached for Q15."
+    },
+    {
+      "id": "Q46",
+      "question": "In ML, what does it mean to represent data as an embedding vector?",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q16",
+      "paraphrase_level": "heavy",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q16; should be a cache hit returning the answer cached for Q16."
+    },
+    {
+      "id": "Q47",
+      "question": "What is the Cypher way to get the shortest path between two Neo4j nodes?",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q17",
+      "paraphrase_level": "medium",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q17; should be a cache hit returning the answer cached for Q17."
+    },
+    {
+      "id": "Q48",
+      "question": "What are the main differences between SQL and NoSQL databases?",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q18",
+      "paraphrase_level": "light",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q18; should be a cache hit returning the answer cached for Q18."
+    },
+    {
+      "id": "Q49",
+      "question": "In RAG systems, what is chunking and how does the size of the text chunks affect results?",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q19",
+      "paraphrase_level": "heavy",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q19; should be a cache hit returning the answer cached for Q19."
+    },
+    {
+      "id": "Q50",
+      "question": "How does cache entry expiration with a TTL value work?",
+      "role": "paraphrase",
+      "expected_cache_hit": true,
+      "paraphrase_of": "Q20",
+      "paraphrase_level": "medium",
+      "hard_negative_of": null,
+      "note": "Paraphrase of Q20; should be a cache hit returning the answer cached for Q20."
+    }
+  ]
+}

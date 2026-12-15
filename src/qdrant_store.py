@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 from typing import Any
-from uuid import uuid4
+from uuid import NAMESPACE_DNS, UUID, uuid4, uuid5
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
     Distance,
@@ -59,6 +59,18 @@ def get_qdrant_client(
     return client
 
 
+def _resolve_point_id(point_id: str | None, question_id: str | None) -> str:
+    """Return a valid UUID string for PointStruct.id from point_id or question_id"""
+    if point_id is not None:
+        return point_id
+    if question_id is not None:
+        try:
+            return str(UUID(question_id))
+        except ValueError:
+            return str(uuid5(NAMESPACE_DNS, f"question:{question_id}"))
+    return str(uuid4())
+
+
 def insert_entry(
     client: QdrantClient,
     question: str,
@@ -69,6 +81,7 @@ def insert_entry(
     point_id: str | None = None,
     created_at: float | None = None,
     expires_at: float | None = None,
+    question_id: str | None = None,
 ) -> str:
     """Insert a question, answer, and embedding vector into Qdrant using PointStruct"""
     _validate_dimension(embedding)
@@ -77,7 +90,7 @@ def insert_entry(
 
     now_ts = created_at if created_at is not None else datetime.now(timezone.utc).timestamp()
     expires_ts = expires_at if expires_at is not None else now_ts + float(ttl_seconds)
-    record_id = point_id or str(uuid4())
+    record_id = _resolve_point_id(point_id, question_id)
 
     payload: dict[str, Any] = {
         "question": question,
@@ -85,6 +98,8 @@ def insert_entry(
         "created_at": float(now_ts),
         "expires_at": float(expires_ts),
     }
+    if question_id is not None:
+        payload["question_id"] = question_id
 
     point = PointStruct(
         id=record_id,

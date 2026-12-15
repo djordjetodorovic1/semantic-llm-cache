@@ -1,18 +1,19 @@
 """LLM response generation module using the Google Gemini API"""
 
+from google import genai
 from google.genai import errors
 from src.config import LLM_MODEL, get_gemini_client
 
 
-def generate_answer(question: str) -> str:
+def generate_answer(question: str, client: genai.Client | None = None) -> str:
     """Generate a text answer for the given non-empty question using Gemini LLM"""
     if not isinstance(question, str) or not question.strip():
         raise ValueError("Question must be a non-empty string.")
 
-    client = get_gemini_client()
+    active_client = client if client is not None else get_gemini_client()
 
     try:
-        response = client.models.generate_content(
+        response = active_client.models.generate_content(
             model=LLM_MODEL,
             contents=question,
         )

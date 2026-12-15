@@ -2,6 +2,7 @@
 
 import logging
 from typing import Any
+from google import genai
 from qdrant_client import QdrantClient
 from src.config import (
     DEFAULT_SIMILARITY_THRESHOLD,
@@ -54,6 +55,8 @@ def get_answer(
     client: QdrantClient | None = None,
     collection_name: str = QDRANT_COLLECTION_NAME,
     ttl_seconds: int = DEFAULT_TTL_SECONDS,
+    gemini_client: genai.Client | None = None,
+    question_id: str | None = None,
 ) -> dict[str, Any]:
     """Retrieve a cached answer on semantic HIT or generate and store one on MISS"""
     if not isinstance(question, str) or not question.strip():
@@ -62,7 +65,11 @@ def get_answer(
     cleaned_question = question.strip()
     effective_threshold = validate_threshold(threshold)
 
-    query_embedding = generate_embedding(cleaned_question)
+    query_embedding = (
+        generate_embedding(cleaned_question, client=gemini_client)
+        if gemini_client is not None
+        else generate_embedding(cleaned_question)
+    )
 
     owns_client = client is None
     active_client = get_qdrant_client(collection_name=collection_name) if owns_client else client
@@ -95,11 +102,16 @@ def get_answer(
                     "cache_status": "HIT",
                     "similarity_score": best_score,
                     "matched_question": best_question,
+                    "embedding_called": True,
                     "llm_called": False,
                     "threshold": effective_threshold,
                 }
 
-        answer = generate_answer(cleaned_question)
+        answer = (
+            generate_answer(cleaned_question, client=gemini_client)
+            if gemini_client is not None
+            else generate_answer(cleaned_question)
+        )
         _cache_stats["misses"] += 1
 
         if answer and answer.strip():
@@ -111,6 +123,7 @@ def get_answer(
                     embedding=query_embedding,
                     collection_name=collection_name,
                     ttl_seconds=ttl_seconds,
+                    question_id=question_id,
                 )
             except Exception:
                 logger.exception("Failed to store cache entry in Qdrant")
@@ -120,6 +133,7 @@ def get_answer(
             "cache_status": "MISS",
             "similarity_score": best_score,
             "matched_question": best_question,
+            "embedding_called": True,
             "llm_called": True,
             "threshold": effective_threshold,
         }

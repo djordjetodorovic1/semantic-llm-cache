@@ -1,19 +1,37 @@
-"""CLI entry point for querying the Semantic Cache"""
+"""CLI entry point for querying the Semantic Cache and running experiments"""
 
 import argparse
 from src.config import DEFAULT_SIMILARITY_THRESHOLD
+from src.experiment_runner import (
+    run_no_cache_experiment,
+    run_semantic_cache_experiment,
+)
 from src.semantic_cache import get_answer, get_cache_stats
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse optional CLI question and similarity threshold arguments"""
+    """Parse CLI arguments for single-question, -test, and --no-cache modes"""
     parser = argparse.ArgumentParser(
-        description="Query the Semantic Cache for LLM answers."
+        description="Query the Semantic Cache or run batch experiments from JSON."
+    )
+    mode_group = parser.add_mutually_exclusive_group()
+    mode_group.add_argument(
+        "-test",
+        "--test",
+        dest="test_file",
+        metavar="JSON_FILE",
+        help="Run Semantic Cache experiment mode using questions from JSON_FILE.",
+    )
+    mode_group.add_argument(
+        "--no-cache",
+        dest="no_cache_file",
+        metavar="JSON_FILE",
+        help="Run baseline mode (direct LLM calls, no embeddings/Qdrant) using JSON_FILE.",
     )
     parser.add_argument(
         "question",
         nargs="*",
-        help="Question to ask. If omitted, you will be prompted interactively.",
+        help="Question to ask in single-question mode. If omitted, prompts interactively.",
     )
     parser.add_argument(
         "--threshold",
@@ -25,8 +43,58 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Run a Semantic Cache query and display status, match info, answer, and stats"""
+    """Dispatch CLI execution to test mode, no-cache mode, or single-question mode"""
     args = parse_args()
+
+    if args.test_file:
+        outcome = run_semantic_cache_experiment(
+            questions_file=args.test_file,
+            threshold=args.threshold,
+        )
+        summary = outcome["summary"]
+        print("\n=== Semantic Cache Experiment Complete ===")
+        print(f"Collection: {summary['collection_name']}")
+        print(f"Threshold: {summary['similarity_threshold']:.2f}")
+        print(
+            f"Processed: {summary['total_questions']} "
+            f"(Success: {summary['successful_requests']}, Failed: {summary['failed_requests']})"
+        )
+        print(
+            f"Hits: {summary['cache_hits']} ({summary['cache_hit_rate']:.2%}), "
+            f"Misses: {summary['cache_misses']} ({summary['cache_miss_rate']:.2%})"
+        )
+        print(
+            f"API Calls -> Embeddings: {summary['embedding_api_calls']}, "
+            f"LLM: {summary['llm_api_calls']}"
+        )
+        print(
+            f"Total Time: {summary['total_execution_time_seconds']:.4f}s, "
+            f"Avg Time: {summary['average_response_time_seconds']:.4f}s"
+        )
+        print(f"CSV Saved: {outcome['csv_path']}")
+        print(f"Summary Saved: {outcome['json_path']}")
+        return
+
+    if args.no_cache_file:
+        outcome = run_no_cache_experiment(questions_file=args.no_cache_file)
+        summary = outcome["summary"]
+        print("\n=== No-Cache Baseline Complete ===")
+        print(
+            f"Processed: {summary['total_questions']} "
+            f"(Success: {summary['successful_requests']}, Failed: {summary['failed_requests']})"
+        )
+        print(
+            f"API Calls -> Embeddings: {summary['embedding_api_calls']}, "
+            f"LLM: {summary['llm_api_calls']}"
+        )
+        print(
+            f"Total Time: {summary['total_execution_time_seconds']:.4f}s, "
+            f"Avg Time: {summary['average_response_time_seconds']:.4f}s"
+        )
+        print(f"CSV Saved: {outcome['csv_path']}")
+        print(f"Summary Saved: {outcome['json_path']}")
+        return
+
     question = " ".join(args.question).strip()
     if not question:
         question = input("Enter your question: ").strip()

@@ -1,18 +1,19 @@
 """Embedding generation module using the Google Gemini API"""
 
+from google import genai
 from google.genai import errors
 from src.config import EMBEDDING_MODEL, get_gemini_client
 
 
-def generate_embedding(text: str) -> list[float]:
+def generate_embedding(text: str, client: genai.Client | None = None) -> list[float]:
     """Generate an embedding vector for the given non-empty text string."""
     if not isinstance(text, str) or not text.strip():
         raise ValueError("Input text for embedding generation must be a non-empty string.")
 
-    client = get_gemini_client()
+    active_client = client if client is not None else get_gemini_client()
 
     try:
-        response = client.models.embed_content(
+        response = active_client.models.embed_content(
             model=EMBEDDING_MODEL,
             contents=text,
         )
