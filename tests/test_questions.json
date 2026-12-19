@@ -5,10 +5,11 @@
   "usage": [
     "Run the questions in order (Q01 to Q50) against the cache-in-front-of-LLM pipeline.",
     "Q01-Q30 are first occurrences and populate the cache; Q31-Q50 are paraphrases of Q01-Q20 and should hit.",
-    "Repeat the full run for similarity thresholds 0.80, 0.90 and 0.95 with an empty cache each time."
+    "Repeat the full run for similarity thresholds 0.80, 0.85, 0.90 and 0.95 with an empty cache each time."
   ],
   "thresholds_to_test": [
     0.8,
+    0.85,
     0.9,
     0.95
   ],

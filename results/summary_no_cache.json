@@ -1,0 +1,15 @@
+{
+  "mode": "no_cache",
+  "timestamp": "2026-12-18T20:02:31.522113+00:00",
+  "input_file": "tests/test_questions.json",
+  "similarity_threshold": null,
+  "embedding_model": null,
+  "llm_model": "gemini-3.1-flash-lite",
+  "total_questions": 50,
+  "successful_requests": 50,
+  "failed_requests": 0,
+  "embedding_api_calls": 0,
+  "llm_api_calls": 50,
+  "total_execution_time_seconds": 199.37615249998635,
+  "average_response_time_seconds": 3.97488603200065
+}

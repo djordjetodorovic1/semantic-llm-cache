@@ -1,0 +1,20 @@
+{
+  "mode": "semantic_cache",
+  "timestamp": "2026-12-18T19:51:37.030093+00:00",
+  "input_file": "tests/test_questions.json",
+  "collection_name": "semantic_cache_experiment_0.85_20261218_195137",
+  "similarity_threshold": 0.85,
+  "embedding_model": "gemini-embedding-2",
+  "llm_model": "gemini-3.1-flash-lite",
+  "total_questions": 50,
+  "successful_requests": 50,
+  "failed_requests": 0,
+  "cache_hits": 25,
+  "cache_misses": 25,
+  "cache_hit_rate": 0.5,
+  "cache_miss_rate": 0.5,
+  "embedding_api_calls": 50,
+  "llm_api_calls": 25,
+  "total_execution_time_seconds": 95.5515017999569,
+  "average_response_time_seconds": 1.8947500840004068
+}

@@ -1,0 +1,2470 @@
+question_id,question,mode,threshold,cache_status,similarity_score,matched_question_id,best_candidate_id,matched_question,response_time_seconds,embedding_called,llm_called,response,error
+Q01,What is the difference between a primary key and a foreign key in a relational database?,semantic_cache,0.95,MISS,,,,,3.01293780002743,True,True,"In a relational database, **Primary Keys** and **Foreign Keys** are the two fundamental tools used to maintain data integrity and establish relationships between tables.
+
+Here is the breakdown of the differences:
+
+---
+
+### 1. Primary Key (PK)
+The primary key is the ""identity card"" for a row in a table. It ensures that every record is unique and can be accessed individually.
+
+*   **Definition:** A column (or set of columns) that uniquely identifies every row in a table.
+*   **Uniqueness:** It must contain **unique values**. No two rows can have the same primary key.
+*   **Null Values:** It **cannot contain NULL values**. Every row must have a primary key.
+*   **Quantity:** There can be only **one** primary key per table.
+*   **Example:** In a `Students` table, the `StudentID` would be the primary key.
+
+### 2. Foreign Key (FK)
+The foreign key is the ""bridge"" between two tables. It is used to link data across tables, ensuring that relationships between them remain valid.
+
+*   **Definition:** A column (or set of columns) in one table that refers to the primary key in another table.
+*   **Uniqueness:** It does **not** have to be unique; multiple rows in the foreign table can point to the same primary key in the parent table (e.g., many students can belong to the same department).
+*   **Null Values:** It **can contain NULL values** (depending on the business logic, such as a student not being assigned to a department yet).
+*   **Quantity:** A table can have **multiple** foreign keys.
+*   **Example:** In a `Students` table, you might have a `DepartmentID`. That `DepartmentID` is a foreign key that links to the `DepartmentID` (Primary Key) in the `Departments` table.
+
+---
+
+### Summary Comparison Table
+
+| Feature | Primary Key | Foreign Key |
+| :--- | :--- | :--- |
+| **Purpose** | Uniquely identifies a record. | Creates a link between two tables. |
+| **Null Values** | Not allowed. | Allowed. |
+| **Uniqueness** | Must be unique. | Can contain duplicate values. |
+| **Count** | Only one per table. | Can have multiple per table. |
+| **Constraint** | Ensures entity integrity. | Ensures referential integrity. |
+
+---
+
+### Real-World Analogy
+Imagine a school database:
+
+*   **Primary Key:** Every student has a unique **Student ID**. No two students can have the same ID. This is their **Primary Key**.
+*   **Foreign Key:** You have a separate table for **Library Books**. To track who borrowed a book, you add a `BorrowedBy` column to the book table. This column stores the **Student ID**. In the `Books` table, that column is a **Foreign Key** because it refers back to the `Students` table. 
+
+If the `Foreign Key` constraint is enforced, the database will prevent you from entering a `Student ID` in the `Books` table if that ID does not already exist in the `Students` table. This prevents ""orphaned"" data.",
+Q02,How does the MATCH clause work in Neo4j Cypher?,semantic_cache,0.95,MISS,0.5764742095071433,,Q01,What is the difference between a primary key and a foreign key in a relational database?,3.7573161000036635,True,True,"In Neo4j Cypher, the `MATCH` clause is the primary way to **search for patterns** in your graph. It is the equivalent of a `SELECT` statement in SQL.
+
+When you use `MATCH`, you are telling Neo4j: *""Find all the paths in the graph that look like this pattern.""*
+
+---
+
+### 1. Basic Anatomy of a Pattern
+A pattern describes the connections between nodes. In Cypher, nodes are wrapped in parentheses `()` and relationships are wrapped in square brackets `[]` between dashes.
+
+**Example:**
+```cypher
+MATCH (p:Person {name: ""Keanu Reeves""})-[:ACTED_IN]->(m:Movie)
+RETURN m.title
+```
+
+*   `(p:Person {name: ""Keanu Reeves""})`: Looks for a node with the label `Person` and the property `name` equal to ""Keanu Reeves"".
+*   `-[:ACTED_IN]->`: Follows a relationship of type `ACTED_IN` pointing **away** from the person and **toward** the movie.
+*   `(m:Movie)`: Assigns the resulting movie nodes to the variable `m`.
+
+---
+
+### 2. Key Features of `MATCH`
+
+#### A. Directionality
+*   **Directed:** `(a)-[:REL]->(b)` — Only finds paths going from A to B.
+*   **Undirected:** `(a)-[:REL]-(b)` — Finds paths regardless of which way the arrow points.
+
+#### B. Variable Length Paths
+You can search for relationships that are ""some distance away"" using the asterisk `*`:
+*   `[:KNOWS*1..3]` — Finds friends, friends-of-friends, or friends-of-friends-of-friends.
+*   `[:KNOWS*]` — Finds any depth (be careful with this on large graphs!).
+
+#### C. Optional Matches
+If you want to return a result even if the pattern isn't found (like a `LEFT JOIN` in SQL), use `OPTIONAL MATCH`. If the pattern is missing, it returns `null` for those variables.
+
+```cypher
+MATCH (p:Person)
+OPTIONAL MATCH (p)-[:WORKS_AT]->(c:Company)
+RETURN p.name, c.name
+```
+
+---
+
+### 3. How `MATCH` Handles Multiple Patterns
+You can provide multiple patterns in a single `MATCH` clause, separated by commas. This acts like an **AND** operation:
+
+```cypher
+MATCH (p:Person)-[:ACTED_IN]->(m:Movie), 
+      (p)-[:DIRECTED]->(m)
+RETURN p.name, m.title
+```
+*This query only returns people who both acted in AND directed the same movie.*
+
+---
+
+### 4. Performance: The ""Needle in the Haystack""
+When you write a `MATCH` clause, Neo4j looks for an entry point:
+
+1.  **Index Lookup:** If you have an index on `:Person(name)`, Neo4j instantly jumps to that specific node. This is very fast.
+2.  **All Nodes Scan:** If you don't provide any specific properties (e.g., `MATCH (p:Person)`), Neo4j must scan **every single node** with the label `Person` in the database. 
+3.  **Expansion:** Once it finds the starting nodes, it ""traverses"" the relationships to find the neighbors defined in your pattern.
+
+### Best Practices
+*   **Use Labels:** Always include node labels (e.g., `:Person`) to narrow down the search space immediately.
+*   **Anchor your search:** Try to filter by at least one property (like `id` or `name`) to avoid scanning the entire database.
+*   **Keep it specific:** Don't traverse more relationships than you actually need; every hop adds to the computational cost.
+
+**Summary:** `MATCH` is the engine that navigates your graph data. You define the shape of the data you want, and Neo4j returns all the sub-graphs that fit that shape.",
+Q03,What is retrieval-augmented generation (RAG) and why is it used?,semantic_cache,0.95,MISS,0.5826142174994982,,Q01,What is the difference between a primary key and a foreign key in a relational database?,5.13162800000282,True,True,"**Retrieval-Augmented Generation (RAG)** is an AI framework that connects a Large Language Model (LLM) like GPT-4 to an external, private, or up-to-date data source to provide more accurate and context-aware responses.
+
+To understand RAG, think of a student taking an exam:
+*   **Without RAG:** The student relies entirely on their memory. They might hallucinate facts or be unable to answer questions about events that happened after they finished studying.
+*   **With RAG:** The student is allowed to bring a textbook into the exam. They can look up the relevant information before writing their answer.
+
+---
+
+### How RAG Works (The Process)
+1.  **Retrieval:** When you ask a question, the system searches a ""knowledge base"" (like your company’s PDFs, a database, or a website) to find the specific chunks of text that are relevant to your query.
+2.  **Augmentation:** The system takes those relevant chunks and ""stuffs"" them into the prompt along with your original question.
+3.  **Generation:** The LLM receives the enriched prompt (""Using this provided text, answer the following question..."") and generates a response based on that specific evidence.
+
+---
+
+### Why is RAG used?
+RAG was developed to solve three primary weaknesses of standard LLMs:
+
+#### 1. Reducing ""Hallucinations""
+LLMs are probabilistic, meaning they predict the next likely word. Sometimes, they confidently state things that aren't true. Because RAG forces the AI to base its answer on provided documents, it is much more likely to stick to the facts and admit when it doesn't have the answer.
+
+#### 2. Accessing Up-to-Date Information
+LLMs have a ""knowledge cutoff"" (the date their training data ended). If you ask an LLM about news that happened this morning, it won't know. RAG allows the system to query live databases, ensuring the information is current.
+
+#### 3. Providing Private or Proprietary Context
+Standard LLMs are trained on public internet data. They don't know about your company’s internal HR policies, your specific project documentation, or your personal emails. RAG allows you to connect the AI to your private files securely without having to ""retrain"" or ""fine-tune"" the model, which is expensive and slow.
+
+#### 4. Cost and Efficiency
+Fine-tuning an LLM requires massive computational power and time. RAG is much more efficient—it’s essentially a ""read-only"" process. If you want to update your AI's knowledge, you simply add or swap documents in your database; you don’t need to retrain the AI itself.
+
+---
+
+### Summary Comparison
+
+| Feature | Standard LLM | RAG-Enabled LLM |
+| :--- | :--- | :--- |
+| **Knowledge Source** | Fixed (training data) | Dynamic (connected database) |
+| **Accuracy** | Prone to hallucinations | Grounded in source documents |
+| **Data Privacy** | Cannot access private data | Can be gated to internal files |
+| **Knowledge Updates** | Requires retraining (expensive) | Easy (add/delete files) |
+
+**In short: RAG turns a ""general-purpose"" AI into a ""specialist"" that is an expert on your specific data.**",
+Q04,How is cosine similarity calculated between two vectors?,semantic_cache,0.95,MISS,0.5879964375120968,,Q03,What is retrieval-augmented generation (RAG) and why is it used?,3.168415699969046,True,True,"To calculate the cosine similarity between two vectors, you measure the **cosine of the angle** between them. 
+
+In simple terms, it determines how much two vectors point in the same direction. If the vectors point in the exact same direction, the cosine similarity is **1**. If they are perpendicular (at a 90° angle), it is **0**. If they point in opposite directions, it is **-1**.
+
+---
+
+### The Mathematical Formula
+
+Given two vectors $\mathbf{A}$ and $\mathbf{B}$, the cosine similarity is defined as:
+
+$$\text{similarity} = \cos(\theta) = \frac{\mathbf{A} \cdot \mathbf{B}}{\|\mathbf{A}\| \|\mathbf{B}\|}$$
+
+Where:
+*   **$\mathbf{A} \cdot \mathbf{B}$** is the **dot product** of the two vectors.
+*   **$\|\mathbf{A}\|$** and **$\|\mathbf{B}\|$** are the **magnitudes** (or lengths/Euclidean norms) of the vectors.
+
+---
+
+### Step-by-Step Calculation
+
+To calculate this manually for two vectors $\mathbf{A} = [a_1, a_2, ..., a_n]$ and $\mathbf{B} = [b_1, b_2, ..., b_n]$:
+
+#### 1. Calculate the Dot Product ($\mathbf{A} \cdot \mathbf{B}$)
+Multiply the corresponding elements and sum them up:
+$$\mathbf{A} \cdot \mathbf{B} = (a_1 \times b_1) + (a_2 \times b_2) + ... + (a_n \times b_n)$$
+
+#### 2. Calculate the Magnitudes ($\|\mathbf{A}\|$ and $\|\mathbf{B}\|$)
+Find the square root of the sum of the squared elements for each vector:
+$$\|\mathbf{A}\| = \sqrt{a_1^2 + a_2^2 + ... + a_n^2}$$
+$$\|\mathbf{B}\| = \sqrt{b_1^2 + b_2^2 + ... + b_n^2}$$
+
+#### 3. Divide the Dot Product by the product of the Magnitudes
+Plug the values into the formula:
+$$\text{Cosine Similarity} = \frac{\text{Dot Product}}{\|\mathbf{A}\| \times \|\mathbf{B}\|}$$
+
+---
+
+### A Simple Example
+Let $\mathbf{A} = [1, 2]$ and $\mathbf{B} = [3, 4]$.
+
+**Step 1: Dot Product**
+$(1 \times 3) + (2 \times 4) = 3 + 8 = \mathbf{11}$
+
+**Step 2: Magnitudes**
+$\|\mathbf{A}\| = \sqrt{1^2 + 2^2} = \sqrt{5} \approx 2.236$
+$\|\mathbf{B}\| = \sqrt{3^2 + 4^2} = \sqrt{25} = 5$
+
+**Step 3: Cosine Similarity**
+$$\frac{11}{2.236 \times 5} = \frac{11}{11.18} \approx \mathbf{0.984}$$
+
+---
+
+### Why use Cosine Similarity?
+*   **Orientation vs. Magnitude:** Because the formula divides by the magnitudes, it ignores the *length* of the vectors and focuses entirely on the *angle*. 
+*   **Use in NLP:** In text analysis, vectors represent word counts. A long document and a short document might be about the same topic; cosine similarity recognizes they are similar because the *proportions* of words used are similar, even if the total word counts differ significantly.",
+Q05,What does ACID stand for in database transactions?,semantic_cache,0.95,MISS,0.6682266948229174,,Q01,What is the difference between a primary key and a foreign key in a relational database?,2.1628834000439383,True,True,"In database management, **ACID** is an acronym that describes the four key properties that guarantee a database transaction is processed reliably. 
+
+To qualify as an ACID-compliant transaction, a database operation must satisfy all four of these criteria:
+
+### 1. Atomicity
+**""All or nothing.""**
+A transaction is treated as a single ""unit."" If any part of the transaction fails, the entire transaction fails, and the database state is left unchanged. There is no such thing as a ""partial"" transaction. 
+*   *Example:* If you transfer money from Bank Account A to Bank Account B, Atomicity ensures that the money is not deducted from A without also being added to B.
+
+### 2. Consistency
+**""Valid state to valid state.""**
+A transaction must transition the database from one valid state to another, maintaining all predefined rules, constraints, cascades, and triggers. If a transaction would result in an invalid state (e.g., a negative balance where one isn't allowed), the database will roll back the transaction.
+
+### 3. Isolation
+**""Independent execution.""**
+Even if multiple transactions occur at the same time, the result should be the same as if they were executed sequentially. Transactions must not interfere with each other; intermediate states of a transaction should be invisible to other concurrent transactions. 
+*   *Example:* If two people try to book the last seat on a flight at the exact same time, the isolation property ensures only one person succeeds, and the other sees the seat as already booked.
+
+### 4. Durability
+**""Permanent results.""**
+Once a transaction has been ""committed"" (finalized), it will remain saved even in the event of a system failure, power outage, or crash. The changes are written to non-volatile memory (like a hard drive or SSD), ensuring the data is safe.
+
+***
+
+### Why does ACID matter?
+ACID properties are essential for **data integrity**. They are most commonly required in systems where accuracy is critical, such as **financial banking systems**, inventory management, and airline booking systems, where losing data or having ""half-finished"" transactions could lead to catastrophic errors.",
+Q06,When should I use a graph database instead of a relational database?,semantic_cache,0.95,MISS,0.6980620850327455,,Q01,What is the difference between a primary key and a foreign key in a relational database?,4.088860999967437,True,True,"Deciding between a relational database (RDBMS) and a graph database (GDB) comes down to **how much value lies in the connections between your data** versus the data points themselves.
+
+Here is a breakdown of when to choose a graph database over a relational one.
+
+---
+
+### 1. The ""Deep Traversal"" Problem
+In an RDBMS, connections are handled via **JOINs**. If you have a deep or complex relationship (e.g., ""Find all friends of friends of friends who bought a product I liked""), an RDBMS must perform multiple self-joins.
+*   **The RDBMS limitation:** Every additional JOIN significantly increases the query time. By the 4th or 5th hop, the performance often collapses.
+*   **The Graph advantage:** Graph databases use ""index-free adjacency,"" meaning every node contains a direct pointer to its neighbors. Traversing 10 hops takes roughly the same amount of time as traversing 1 hop.
+
+**Use a Graph Database if:** You need to traverse more than 3 levels of relationships frequently.
+
+---
+
+### 2. High Schema Flexibility (Evolving Data)
+Relational databases require a rigid schema; adding a new relationship type often requires an `ALTER TABLE` command or a complex join table, which can lock the database in production.
+*   **The Graph advantage:** Graphs are schemaless. You can add a new type of relationship (e.g., ""User *recommended* Product"" vs. ""User *bought* Product"") at any time without migrating existing data or changing the underlying structure.
+
+**Use a Graph Database if:** Your data model is experimental, evolving, or contains many different types of entities that relate in unpredictable ways.
+
+---
+
+### 3. Use Case Scenarios
+You should consider a graph database if your application falls into one of these common patterns:
+
+*   **Fraud Detection:** Detecting ""circular rings"" or suspicious patterns in financial transactions. RDBMS struggle to spot that ""Person A sent money to Person B, who sent it to Person C, who sent it back to Person A.""
+*   **Recommendation Engines:** ""People who bought this also bought..."" or ""Friends of your friends who liked this page."" Graphs excel at finding proximity and similarity in massive networks.
+*   **Knowledge Graphs & Metadata:** Managing complex hierarchies, taxonomies, or ontologies (e.g., a product catalog where items have highly specific, varying attributes and dependencies).
+*   **Network/IT Operations:** Mapping dependencies between servers, services, applications, and users. If a server goes down, a graph can immediately tell you exactly which services will fail.
+*   **Social Networks:** Any application where the primary ""query"" is about social proximity, authority, or influence.
+
+---
+
+### 4. When to STICK with a Relational Database
+Do not jump to a graph database just because you have ""relationships."" Relational databases are still superior for:
+*   **Aggregate Analytics:** If you need to calculate `SUM`, `AVG`, or `COUNT` over millions of rows, RDBMS (especially OLAP-optimized ones) are much faster than graphs.
+*   **Transactional Integrity (ACID):** While some graph databases are ACID-compliant, RDBMS are the gold standard for simple, high-throughput, record-level transactional data (like an accounting ledger or a simple e-commerce checkout).
+*   **Reporting:** If your primary job is to generate flat, tabular reports or dashboards, the SQL ecosystem (BI tools, etc.) is vastly more mature and easier to work with.
+
+---
+
+### The ""Hybrid"" Approach
+You don't have to choose just one. Many modern companies use a **polyglot persistence** architecture:
+1.  **RDBMS:** Holds the ""Source of Truth"" (user accounts, billing, transaction history).
+2.  **Graph Database:** Synchronizes specific data from the RDBMS to perform complex relationship analysis, recommendations, or fraud detection.
+
+### Summary Checklist:
+| Feature | Relational (SQL) | Graph (NoSQL) |
+| :--- | :--- | :--- |
+| **Data Focus** | Rows and Tables | Relationships and Entities |
+| **Relationship Depth** | Shallow (1–2 hops) | Deep (N-hops) |
+| **Schema** | Rigid/Fixed | Flexible/Dynamic |
+| **Query Language** | SQL | Cypher, Gremlin, GQL |
+| **Primary Strength** | Structured consistency | Connected complexity |
+
+**Final Rule of Thumb:** If you find yourself writing queries with 4+ `JOIN` statements that are causing the database to lag, you are likely looking at a problem that a graph database was built to solve.",
+Q07,What is an HNSW index and how does it speed up vector search?,semantic_cache,0.95,MISS,0.6760271740375221,,Q03,What is retrieval-augmented generation (RAG) and why is it used?,3.5792705999920145,True,True,"To understand **HNSW (Hierarchical Navigable Small World)**, it helps to first understand the problem it solves: **Nearest Neighbor Search.**
+
+If you have millions of high-dimensional vectors (like embeddings from an AI model), comparing a query vector against every single one (a ""brute force"" scan) is far too slow for real-time applications. You need a way to narrow the search down to only the most relevant vectors.
+
+HNSW is currently the industry standard for fast, approximate nearest neighbor (ANN) search. Here is how it works.
+
+---
+
+### 1. The Core Concept: ""Small World"" Networks
+HNSW is inspired by the **""Small World"" phenomenon** (often called ""six degrees of separation""). In social networks, most people aren't connected to everyone, but you can reach anyone through a small chain of acquaintances.
+
+HNSW creates a graph where:
+*   **Nodes** are your data vectors.
+*   **Edges** are the links between vectors.
+*   **Navigation:** You can ""jump"" across the graph by following these edges to get closer to your target vector.
+
+### 2. The Hierarchy (The ""H"" in HNSW)
+If you only had one flat graph, you would have to traverse a massive number of links to find your target. HNSW solves this by creating **layers**:
+
+*   **Top Layers:** Contain very few nodes with long-range edges. Think of this like an ""express train"" map. It helps you quickly jump to the general ""neighborhood"" of the target.
+*   **Bottom Layers:** Contain all the data points with short-range edges. This is like the ""local streets."" Once you reach the right neighborhood via the top layers, you use these dense, local connections to pinpoint the exact nearest neighbor.
+
+### 3. How the Search Process Works
+When you query the index with a new vector, the algorithm follows these steps:
+
+1.  **Entry Point:** It starts at the highest, sparsest layer.
+2.  **Greedy Search:** It looks at its current neighbors. If one neighbor is closer to the query vector than the current point, it moves there. It repeats this until it can’t get any closer on the current layer.
+3.  **Drop Down:** Once it gets ""stuck"" on the top layer, it moves down to the layer below and repeats the greedy search, starting from the point it reached in the layer above.
+4.  **Refinement:** It repeats this process until it reaches the bottom layer (Layer 0), where it performs the final, highly accurate search among the most similar candidates.
+
+---
+
+### Why is it so fast?
+HNSW provides **logarithmic search complexity ($O(\log N)$)**. 
+
+*   **Fewer Comparisons:** Instead of checking 1,000,000 vectors, you might only perform a few hundred ""hops"" through the graph.
+*   **Hierarchical Skipping:** Because it moves from broad, long-range jumps to narrow, high-precision searches, it avoids wasting time looking at irrelevant areas of the vector space.
+*   **Approximate Nature:** Because it is an *approximate* search, it trades a tiny amount of accuracy (you might miss the *absolute* closest vector 1% of the time) for a massive gain in speed (thousands of times faster than brute force).
+
+### Summary: The Analogy
+Imagine you are looking for a specific house in a foreign country:
+*   **Brute Force:** Walking down every street in every city until you find the house.
+*   **HNSW:** You look at a map of the **country** to find the right city (Top Layer), then a map of the **neighborhood** to find the right street (Middle Layer), and finally, you look at the **house numbers** on that street to find the exact door (Bottom Layer).
+
+Because you didn't have to look at every street in the country, you found the house in seconds.",
+Q08,How do I create an index on a column in PostgreSQL?,semantic_cache,0.95,MISS,0.6156573895014502,,Q07,What is an HNSW index and how does it speed up vector search?,2.459814000001643,True,True,"To create an index in PostgreSQL, you use the `CREATE INDEX` command. The most common type of index is the **B-tree**, which is the default in PostgreSQL.
+
+### 1. Basic Syntax
+To create a simple index on a single column:
+
+```sql
+CREATE INDEX index_name ON table_name (column_name);
+```
+
+*   **`index_name`**: A unique name for your index (e.g., `idx_users_email`).
+*   **`table_name`**: The name of the table.
+*   **`column_name`**: The column you want to index.
+
+---
+
+### 2. Common Scenarios
+
+#### Unique Index
+If you want to ensure no two rows have the same value in a column (and improve lookups), use:
+```sql
+CREATE UNIQUE INDEX idx_users_email ON users (email);
+```
+
+#### Index on Multiple Columns (Composite Index)
+Use this if your queries often filter by two or more columns simultaneously (e.g., `WHERE last_name = 'Smith' AND first_name = 'John'`):
+```sql
+CREATE INDEX idx_users_names ON users (last_name, first_name);
+```
+
+#### Indexing an Expression (Function-based)
+If you frequently search by a function result (like lowercase), you can index the result of that function:
+```sql
+CREATE INDEX idx_users_lower_email ON users (LOWER(email));
+```
+*Note: To use this index, your query must also use `LOWER(email)`.*
+
+---
+
+### 3. Best Practices & Tips
+
+*   **Don't over-index:** Every time you `INSERT`, `UPDATE`, or `DELETE` data, the database has to update your indexes. This slows down write performance. Only index columns that are frequently used in `WHERE`, `JOIN`, or `ORDER BY` clauses.
+*   **Concurrent Creation (Production):** Creating an index locks the table against writes. If you are in a production environment with heavy traffic, use the `CONCURRENTLY` keyword to avoid downtime:
+    ```sql
+    CREATE INDEX CONCURRENTLY idx_users_email ON users (email);
+    ```
+    *Note: This takes longer to complete but does not lock the table.*
+*   **View your indexes:** You can see all indexes on a table by typing this in `psql`:
+    ```bash
+    \d table_name
+    ```
+
+### How do I know if I need an index?
+If your query is slow, run `EXPLAIN ANALYZE` before your query:
+```sql
+EXPLAIN ANALYZE SELECT * FROM users WHERE email = 'test@example.com';
+```
+Look for **""Seq Scan""** (Sequential Scan). This means PostgreSQL is reading the entire table row-by-row. If you see this on a large table, an index will likely provide a significant speed boost.",
+Q09,What is the purpose of database normalization?,semantic_cache,0.95,MISS,0.7028395335182034,,Q01,What is the difference between a primary key and a foreign key in a relational database?,3.4772156999679282,True,True,"The primary purpose of database normalization is to **reduce data redundancy** and **improve data integrity** by organizing a database into tables and defining relationships between them.
+
+In simpler terms, normalization is the process of structuring your database so that each piece of information is stored in exactly one place.
+
+Here are the specific objectives and benefits of normalization:
+
+---
+
+### 1. Eliminating Data Redundancy
+Without normalization, the same information might be repeated across multiple rows or tables. For example, if you store a customer's address in every ""Order"" row they make, you are storing that address hundreds of times. Normalization moves that address to a single `Customers` table, which is referenced by the orders.
+
+### 2. Ensuring Data Integrity
+When data is duplicated, it is easy for it to become inconsistent. If a customer moves and you update their address in one order record but forget to update it in another, you end up with conflicting information. Normalization ensures that if you change a piece of data once, it is updated for the entire database.
+
+### 3. Preventing Update Anomalies
+Normalization helps avoid three specific types of ""anomalies"" that occur in poorly structured databases:
+*   **Insertion Anomaly:** You cannot add a piece of data because other required data is missing (e.g., you can't add a new student to a database until they sign up for at least one class).
+*   **Update Anomaly:** You have to update the same information in multiple places, increasing the risk of errors.
+*   **Deletion Anomaly:** Deleting one record inadvertently deletes other, unrelated data (e.g., if you delete the last student in a class, you accidentally delete the record that the class even exists).
+
+### 4. Improving Storage Efficiency
+By removing redundant data, you reduce the overall size of the database. While disk space is cheap today, smaller databases are faster to back up, easier to move, and—most importantly—more efficient for the database engine to search.
+
+### 5. Organizing Logic
+Normalization forces you to group related data together. By following the ""Normal Forms"" (1NF, 2NF, 3NF, etc.), you are guided toward a logical design that reflects real-world entities (like Customers, Products, and Orders) rather than just dumping information into a single, massive spreadsheet-style table.
+
+---
+
+### Is there a downside?
+Yes. While normalization makes a database highly efficient for **writing and updating data**, it can sometimes make **reading data** more complex. 
+
+Because information is split across multiple tables, the database must perform ""JOIN"" operations to piece the data back together for reports. If a database is over-normalized, it can cause performance issues for very large, read-heavy systems. In those cases, developers sometimes choose to **denormalize** (purposefully re-introducing some redundancy) to speed up complex queries.
+
+### Summary
+*   **Normalization is for:** Clean, consistent, and logical data storage.
+*   **The goal is:** Storing each fact exactly once.
+*   **The benefit is:** Data integrity and the elimination of errors during updates.",
+Q10,What is a token in the context of large language models?,semantic_cache,0.95,MISS,0.6626739599319378,,Q03,What is retrieval-augmented generation (RAG) and why is it used?,3.1768109999829903,True,True,"In the context of Large Language Models (LLMs), a **token** is the fundamental unit of text that the model processes. You can think of tokens as the ""atoms"" of language for an AI.
+
+LLMs do not ""read"" text letter-by-letter or word-by-word the way humans do. Instead, they break text down into chunks called tokens, convert those tokens into numerical representations (vectors), and then perform calculations to predict the next token in a sequence.
+
+Here is a breakdown of how tokens work:
+
+### 1. What does a token look like?
+A token can be a single character, a whole word, or, most commonly, a part of a word.
+*   **Short/Common words:** These are often represented by a single token (e.g., ""apple"" = 1 token).
+*   **Long/Complex words:** These are broken into multiple tokens (e.g., ""tokenization"" might be split into ""token"" + ""ization"").
+*   **Punctuation and Whitespace:** These also count as tokens.
+
+### 2. The General Rule of Thumb
+As a rough estimate for English text:
+**1,000 tokens ≈ 750 words.**
+
+Put another way, one token is typically about 4 characters of text.
+
+### 3. Why don't models just use words?
+If models used whole words, the ""vocabulary"" would be massive (hundreds of thousands or millions of words). If a model encountered a word it hadn't seen before (an ""out-of-vocabulary"" word), it wouldn't know what to do.
+
+By using **sub-word tokenization**:
+*   **Efficiency:** The model can build any word by combining smaller pieces. For example, if it knows ""smart"" and ""phone,"" it can understand ""smartphone"" even if it has never seen the full word before.
+*   **Flexibility:** It can handle typos, unusual names, and even different languages, because it can always break unfamiliar strings down into smaller, recognizable chunks.
+
+### 4. Why should you care about tokens?
+There are two main reasons why tokens matter to the end user:
+
+*   **Context Window (The ""Memory""):** Every LLM has a limit on how much text it can process at once (its ""context window""). If a model has a 128,000-token limit, that includes the text you send it *plus* the text it generates. Once you exceed that limit, the model starts ""forgetting"" the beginning of the conversation.
+*   **Cost:** If you are using an API (like OpenAI’s GPT-4 or Anthropic’s Claude), you are billed by the token. You pay for every token you send as a prompt (input) and every token the model generates in response (output).
+
+### 5. How to visualize it
+Most AI companies provide a **""Tokenizer"" tool** where you can paste text and see exactly how the model divides it up.
+*   *Example:* If you type ""Large Language Models are fun!"" into a tokenizer, it will color-code the pieces:
+    *   `Large` (1 token)
+    *   ` Language` (1 token)
+    *   ` Models` (1 token)
+    *   ` are` (1 token)
+    *   ` fun` (1 token)
+    *   `!` (1 token)
+    *   **Total: 6 tokens.**
+
+**In summary:** A token is a numerical ""ID"" assigned to a string of text. By turning words into numbers, the model can apply mathematics to language to predict what should come next.",
+Q11,How does Qdrant store and search vectors?,semantic_cache,0.95,MISS,0.8041836821997264,,Q07,What is an HNSW index and how does it speed up vector search?,4.209910699981265,True,True,"To understand how Qdrant stores and searches vectors, it is helpful to look at it as a combination of a **data management system** and a **vector indexing engine**.
+
+Unlike standard relational databases that use B-trees, Qdrant is built specifically for **High-Dimensional Vector Similarity Search**.
+
+---
+
+### 1. Storage Architecture: How it stores data
+Qdrant stores two types of data: the **Vector Embeddings** and the **Payload** (metadata).
+
+*   **Vectors:** These are stored in a highly optimized format (usually memory-mapped files) designed for fast random access.
+*   **Payload:** This is stored using a key-value store (Sled). You can attach JSON objects to your vectors (e.g., `{""category"": ""news"", ""date"": 2023}`). 
+*   **Storage Engine:** Qdrant is written in **Rust**, which allows it to manage memory manually. It uses memory-mapping (`mmap`), which allows the OS to load parts of the vector index into RAM only when needed. This enables Qdrant to handle datasets larger than the available RAM by offloading to disk efficiently.
+
+---
+
+### 2. The Indexing Mechanism: HNSW
+The core of Qdrant’s search speed is the **HNSW (Hierarchical Navigable Small World)** algorithm. 
+
+Think of HNSW like a **""Small World"" network** (like a social network where any two people are connected by a few degrees of separation):
+
+*   **Layers:** HNSW creates a multi-layered graph. The top layers have few nodes and long-range connections (a ""bird's eye view"" of the data space). The bottom layers have many nodes and short-range connections (local, high-precision searches).
+*   **The Search Process:** 
+    1.  The search starts at the top layer. It ""hops"" across long distances to get into the general neighborhood of the target vector.
+    2.  It descends to the next layer and repeats the process.
+    3.  By the time it reaches the bottom layer, it is already very close to the optimal result, allowing it to perform a local, exhaustive search within a tiny subset of the total vectors.
+
+This approach turns an $O(N)$ linear search (checking every single vector) into an $O(\log N)$ operation.
+
+---
+
+### 3. How Search Works (The Workflow)
+When you send a query vector to Qdrant, the engine performs three main steps:
+
+#### Step A: Filtering (The ""Pre-filter"" or ""Post-filter"")
+If you provide metadata filters (e.g., ""Find the nearest vectors *where category is 'news'*""), Qdrant uses its inverted index on the payload data to narrow down the candidate set. It does this **before** or **during** the vector search, ensuring you don't waste compute power on vectors that don't match your criteria.
+
+#### Step B: ANN Search (Approximate Nearest Neighbor)
+Qdrant traverses the HNSW graph as described above. It calculates the **distance** (Cosine, Euclidean, or Dot Product) between your query vector and the nodes in the graph to find the ""nearest neighbors.""
+
+#### Step C: Re-scoring (Optional)
+If you require high precision, Qdrant can perform an exact re-calculation on the top-k results to ensure the accuracy of the distances, though for most applications, the HNSW approximation is sufficient.
+
+---
+
+### 4. Key Performance Differentiators
+What makes Qdrant unique compared to other vector databases?
+
+1.  **Rust Performance:** Because it’s written in Rust, there is no Garbage Collector (like in Java or Go) to cause unpredictable latency spikes during high-traffic searches.
+2.  **Hardware Acceleration:** Qdrant supports **SIMD (Single Instruction, Multiple Data)** instructions. This allows the CPU to calculate multiple vector dimensions at the exact same time, significantly speeding up distance calculations.
+3.  **Distributed Architecture:** Qdrant supports sharding. You can split your vector collection across multiple nodes, and the API will handle the request coordination (distributing the query to shards and merging the results) automatically.
+4.  **Payload Indexing:** Unlike many vector databases that treat metadata as a ""dumb"" blob, Qdrant builds actual indices on payload fields, making filtering extremely fast.
+
+### Summary
+*   **Storage:** Rust-based memory-mapped files for vectors + a key-value store for payloads.
+*   **Algorithm:** HNSW (Hierarchical Navigable Small World) for logarithmic time search.
+*   **Search:** A multi-layer traversal that skips irrelevant data, combined with powerful payload filtering.",
+Q12,What is the CAP theorem?,semantic_cache,0.95,MISS,0.7108191274196862,,Q05,What does ACID stand for in database transactions?,5.23661079996964,True,True,"The **CAP Theorem** (also known as Brewer’s Theorem) is a fundamental principle in distributed computing. It states that a distributed data store can only simultaneously provide **two out of the following three** guarantees:
+
+1.  **Consistency (C)**
+2.  **Availability (A)**
+3.  **Partition Tolerance (P)**
+
+---
+
+### 1. The Three Components
+To understand the theorem, you must define what these terms mean in the context of a distributed system:
+
+*   **Consistency (C):** Every read receives the most recent write or an error. In a consistent system, if you write data to one node, any subsequent read from any other node must return that same data.
+*   **Availability (A):** Every request receives a (non-error) response, without the guarantee that it contains the most recent write. The system remains operational even if some nodes are down.
+*   **Partition Tolerance (P):** The system continues to operate despite an arbitrary number of messages being dropped (or delayed) by the network between nodes. A ""network partition"" is essentially a communication break.
+
+---
+
+### 2. Why ""Two out of Three""?
+In a distributed system, **Partition Tolerance (P) is non-negotiable.** Because networks are not perfect and will eventually experience failures (packets dropped, cables cut), you must design your system to handle these partitions.
+
+Therefore, when a network partition occurs, you are forced to choose between the other two:
+
+*   **CP (Consistency + Partition Tolerance):** The system returns an error or times out if it cannot guarantee the data is up-to-date due to the partition. It prioritizes data integrity over uptime.
+    *   *Examples:* MongoDB (default config), Google Spanner, HBase, Redis (sometimes).
+*   **AP (Availability + Partition Tolerance):** The system will always respond with data, even if it might be ""stale"" (outdated) because it cannot communicate with the rest of the cluster to verify the latest version.
+    *   *Examples:* Cassandra, DynamoDB, CouchDB.
+
+**Note:** ""CA"" (Consistency + Availability) systems technically exist, but only if there is **no network partition**. Since modern distributed systems *must* account for network partitions, a ""CA"" system is essentially a single-node system or one that fails entirely during network issues.
+
+---
+
+### 3. A Simple Analogy
+Imagine a two-person team working on a document:
+
+*   **Consistency:** Before you edit, you call your partner to make sure you have the latest version. If they don't answer (a ""partition""), you stop working. (Safe, but you can't work = **CP**)
+*   **Availability:** You keep editing your version even if you can't reach your partner. When the network comes back up, you realize your edits conflict with theirs. (You kept working, but the data is messy = **AP**)
+
+### 4. Why it matters
+The CAP theorem helps architects choose the right database for the right job:
+
+*   **Choose CP (Consistency)** if you are building a **banking or financial application**. It is better to show an error message than to show an incorrect bank balance.
+*   **Choose AP (Availability)** if you are building a **social media feed or an e-commerce shopping cart**. It is better for a user to see a slightly outdated post or a potentially incorrect inventory count than to see an ""Error 500: Database Unavailable"" page.
+
+***
+
+**Important Note:** Modern systems often use the **PACELC theorem**, which expands on CAP by stating: If there is a partition (P), how does the system trade off Availability and Consistency (A/C); **else (E)**, when the system is running normally, how does it trade off Latency (L) and Consistency (C)?",
+Q13,How can I reduce hallucinations in LLM responses?,semantic_cache,0.95,MISS,0.6903728966271021,,Q03,What is retrieval-augmented generation (RAG) and why is it used?,3.972157899988815,True,True,"Reducing hallucinations in LLMs is currently the most significant challenge in AI engineering. Because LLMs are probabilistic ""next-token predictors"" rather than factual databases, they are prone to confident misinformation.
+
+To mitigate this, you must shift the model from **relying on its internal weights** to **relying on external data and constraints.**
+
+Here is a layered approach to reducing hallucinations:
+
+---
+
+### 1. Retrieval-Augmented Generation (RAG)
+RAG is the ""gold standard"" for reducing hallucinations. Instead of asking the model to rely on its training data, you provide it with a ""closed-book"" context.
+
+*   **How it works:** You retrieve relevant documents from a trusted database (vector store) and inject them into the prompt.
+*   **The instruction:** Tell the model: *""Answer the user's question using only the provided context. If the answer is not in the context, state that you do not know.""*
+*   **Why it works:** It forces the model to perform reading comprehension rather than memory recall.
+
+### 2. Prompt Engineering Techniques
+How you frame the request drastically changes the probability of a hallucination.
+
+*   **""Chain-of-Thought"" (CoT):** Ask the model to ""think step-by-step"" before providing the final answer. This forces the model to articulate its logic, making it easier to spot errors and often leads to more accurate conclusions.
+*   **The ""Escape Hatch"":** Explicitly instruct the model: *""If you are not 100% certain of an answer, say 'I don't know.' Do not make up facts.""*
+*   **Few-Shot Prompting:** Provide the model with 3–5 examples of high-quality inputs and outputs. This sets a pattern for accuracy and tone.
+
+### 3. Adjusting Hyperparameters
+*   **Lower the ""Temperature"":** The temperature parameter controls randomness. A temperature of 0.0 (or close to it) makes the model deterministic. It will pick the most likely next token every time, which significantly reduces ""creative"" hallucinations.
+
+### 4. Verification and Self-Correction Loops
+Implement a system where the model critiques its own work.
+
+*   **Self-Refinement:** After generating a response, send a second prompt: *""Review your previous response for factual errors. If you find any, list them and provide a corrected version.""*
+*   **Multi-Agent Validation:** Use one LLM to generate the answer and a second LLM (often with a more stringent system prompt) to act as a ""fact-checker"" or ""critic"" to verify the response against the source documents.
+
+### 5. Architectural Safeguards
+*   **Grounding:** Ensure your system prompts include specific constraints. For example, *""You are a helpful assistant for [Company X]. Only use information found in the [Company X] knowledge base. Do not mention competitors.""*
+*   **Citation Enforcement:** Require the model to cite the specific paragraph or document ID for every claim it makes. If it cannot find a citation, it shouldn't make the claim.
+*   **NLI (Natural Language Inference):** Use a secondary, smaller, and faster model to perform NLI—a process that checks if a claim in the output is logically ""entailed"" by the input context. If the score is low, flag the response.
+
+### 6. Fine-Tuning (The Last Resort)
+Fine-tuning is often mistakenly seen as a way to ""teach"" facts. **This is incorrect.** Fine-tuning is better at teaching the model *how to behave* or *how to follow a specific format*.
+
+*   If you fine-tune a model on your data, it will learn the *style* of your documents, but it will still hallucinate. **Always prioritize RAG over fine-tuning for factual accuracy.**
+
+---
+
+### Summary Checklist for Deployment:
+1.  **Set temperature to 0.**
+2.  **Use RAG** to provide factual context.
+3.  **Include an ""I don't know"" instruction.**
+4.  **Enforce citations** for all claims.
+5.  **Use an automated evaluation framework** (like RAGAS or Arize Phoenix) to monitor hallucination rates over time.
+
+**Would you like me to elaborate on the technical implementation of any of these strategies (e.g., how to structure a RAG prompt)?**",
+Q14,What is the difference between a clustered and a non-clustered index?,semantic_cache,0.95,MISS,0.754573452575614,,Q01,What is the difference between a primary key and a foreign key in a relational database?,2.873624900006689,True,True,"To understand the difference between clustered and non-clustered indexes, it helps to think of a **textbook**.
+
+---
+
+### 1. Clustered Index (The Textbook Itself)
+A clustered index determines the **physical order** of the data in the table. Because the data can only be sorted in one way, you can have **only one** clustered index per table.
+
+*   **How it works:** It stores the actual data rows in the leaf nodes of the index structure. When you search for a value, the database finds the data pages directly.
+*   **Analogy:** Think of a dictionary. The words are physically organized from A to Z. When you look up a word, you are looking at the actual entry itself.
+*   **Performance:** It is extremely fast for range scans (e.g., ""Find all users with IDs between 100 and 200"") because the data is already physically grouped together on the disk.
+*   **Default:** In most databases (like SQL Server), the Primary Key automatically creates a clustered index.
+
+### 2. Non-Clustered Index (The Index at the Back of the Book)
+A non-clustered index is a separate structure from the actual data rows. It contains the column value you are indexing and a **pointer** (a ""bookmark"") to the actual row in the table.
+
+*   **How it works:** It acts as a lookup table. When you search, the index tells the database exactly where to find the physical row.
+*   **Analogy:** Think of the index at the back of a textbook. You find a topic (e.g., ""Photosynthesis""), and it gives you a page number (the pointer). You then have to flip to that page to read the actual content.
+*   **Performance:** Excellent for finding specific rows quickly. However, if the query needs columns that are not part of the index, the database must perform an extra step called a **""Bookmark Lookup""** or ""Key Lookup"" to fetch the rest of the data.
+*   **Quantity:** You can have many non-clustered indexes on a single table.
+
+---
+
+### Comparison Summary
+
+| Feature | Clustered Index | Non-Clustered Index |
+| :--- | :--- | :--- |
+| **Physical Order** | Physically sorts the data. | Does not sort the table data. |
+| **Quantity** | Only one per table. | Many per table. |
+| **Speed** | Faster for range searches. | Faster for specific lookups. |
+| **Size** | Small (the data *is* the index). | Larger (the index stores pointers). |
+| **Storage** | The leaf node contains the data rows. | The leaf node contains pointers to the data. |
+
+---
+
+### Which one should you use?
+*   **Use a Clustered Index** on columns that are frequently used for range searches (e.g., `Date` columns) or the column most often used as a Primary Key.
+*   **Use a Non-Clustered Index** on columns that are frequently used in `WHERE` clauses, `JOIN` conditions, or `ORDER BY` statements, but aren't your primary way of organizing the data.
+
+**Pro-Tip:** If you create a non-clustered index, you can use the `INCLUDE` keyword (in SQL Server) to add non-indexed columns to the leaf nodes. This creates a ""Covering Index,"" which allows the database to return the data without having to perform the extra ""flip to the page"" (Key Lookup) step.",
+Q15,How does the pgvector extension add vector search to PostgreSQL?,semantic_cache,0.95,MISS,0.7658671072617647,,Q11,How does Qdrant store and search vectors?,3.06671909999568,True,True,"The `pgvector` extension transforms PostgreSQL from a traditional relational database into a **vector database** by adding new data types, specialized indexing algorithms, and similarity search operators.
+
+Here is the breakdown of how it achieves this.
+
+---
+
+### 1. New Data Type: `vector`
+At the core of `pgvector` is a new data type called `vector`. 
+*   **Storage:** It stores a list of floating-point numbers (the embeddings) as a compact binary array.
+*   **Flexibility:** You can specify the number of dimensions (e.g., `vector(1536)` for OpenAI's `text-embedding-3-small`).
+*   **Integration:** Because it is a native PostgreSQL type, it integrates seamlessly with standard SQL. You can use it in columns, pass it as a parameter, and perform math on it.
+
+### 2. Similarity Operators
+To compare two vectors (e.g., comparing a user’s query vector against a database of document vectors), `pgvector` adds specialized operators to SQL:
+
+*   **L2 Distance (Euclidean):** `<->`
+*   **Inner Product:** `<#>`
+*   **Cosine Distance:** `<=>`
+
+**Example usage:**
+```sql
+-- Find the 5 documents most similar to the query vector
+SELECT id, content 
+FROM documents 
+ORDER BY embedding <=> '[0.12, 0.05, ...]' 
+LIMIT 5;
+```
+
+---
+
+### 3. Specialized Indexing (Performance)
+Without indexes, a vector search requires a **""Sequential Scan.""** The database must calculate the distance between the query vector and *every single row* in the table. This is extremely slow for large datasets.
+
+`pgvector` solves this by implementing approximate nearest neighbor (ANN) search indexes:
+
+*   **IVFFlat (Inverted File Flat):** This partitions the vector space into clusters (lists). When querying, the database only searches the clusters closest to the query vector. It’s faster to build but less accurate.
+*   **HNSW (Hierarchical Navigable Small World):** This builds a multi-layered graph where vectors are nodes and distances are edges. It provides a much better trade-off between search speed and recall (accuracy) than IVFFlat, though it uses more memory and takes longer to build.
+
+---
+
+### 4. How it fits into the Postgres Architecture
+`pgvector` is written in C and hooks directly into the PostgreSQL **Extensibility API**. This is why it is so powerful:
+
+1.  **Query Planner Integration:** When you use the operators (`<=>`), the PostgreSQL query planner recognizes them. If an index exists on that column, the planner decides whether to use the index to speed up the `ORDER BY` clause.
+2.  **ACID Compliance:** Because `pgvector` is part of Postgres, your vector searches benefit from standard database features:
+    *   **Transactions:** Your vector updates are atomic.
+    *   **Concurrency:** You can have multiple people reading/writing vectors without corruption.
+    *   **Filtering:** You can combine vector search with standard relational filtering in a single query (e.g., ""Find the most similar documents *where the author is 'John Doe'*"").
+
+### Summary: The ""Why""
+Before `pgvector`, developers often had to run a separate vector database (like Pinecone or Milvus) alongside PostgreSQL. This created ""data synchronization"" headaches—you had to keep the data in Postgres and the vectors in the vector DB in sync.
+
+`pgvector` eliminates this architectural complexity by allowing you to **store your vectors in the same place as your relational data**, using the same SQL you already know.",
+Q16,What is an embedding in machine learning?,semantic_cache,0.95,MISS,0.6894072913299876,,Q10,What is a token in the context of large language models?,3.4750637999968603,True,True,"In machine learning, an **embedding** is a technique used to represent complex, high-dimensional data (like words, images, or user profiles) as **dense, low-dimensional vectors of real numbers.**
+
+To understand this, it helps to think of an embedding as a ""translation"" process that converts data into a format that computers can do math with, while preserving the **meaning** or **context** of the data.
+
+---
+
+### 1. The Core Concept: From ""One-Hot"" to ""Meaningful""
+To represent a word like ""apple"" for a computer, the oldest method was **One-Hot Encoding**. You would create a list of every word in the dictionary (e.g., 50,000 words), assign each a slot, and put a `1` where the word is and `0` everywhere else.
+
+**The problem with One-Hot Encoding:**
+*   **Massive size:** It creates vectors that are mostly zeros (sparse).
+*   **Zero relationship:** In a One-Hot system, ""Apple"" and ""Orange"" have absolutely no mathematical relationship to each other. They are just two different slots in a list.
+
+**The Embedding solution:**
+An embedding maps the data into a **continuous vector space** (usually a small number of dimensions, like 300 or 768). In this space, similar things are placed closer together.
+
+---
+
+### 2. An Intuitive Analogy: The ""Map""
+Imagine you are building a map of all the fruits in the world:
+
+*   You assign each fruit two coordinates: **(Sweetness, Crunchiness)**.
+*   **Apple:** (8, 9)
+*   **Pear:** (7, 8)
+*   **Banana:** (9, 2)
+
+In this 2D space, the vector for ""Apple"" is very close to ""Pear"" because they share similar traits. The vector for ""Banana"" is further away. **The embedding is the coordinate system that captures these hidden relationships.**
+
+In modern AI (like GPT), these embeddings don't just use 2 dimensions; they use hundreds or thousands, capturing subtle nuances like gender, tense, category, sentiment, and context.
+
+---
+
+### 3. The ""Magic"" of Embeddings: Math with Meaning
+Because words are now numbers in a vector space, we can perform arithmetic on them. A famous example from the word2vec research paper is:
+
+> **Vector(""King"") - Vector(""Man"") + Vector(""Woman"") ≈ Vector(""Queen"")**
+
+The model learns that ""King"" minus ""Man"" leaves behind the concept of ""Royalty,"" and when you add ""Woman,"" the closest mathematical point is ""Queen.""
+
+---
+
+### 4. Why are Embeddings Important?
+1.  **They handle high-cardinality data:** They take massive datasets and compress them into manageable, dense formats.
+2.  **They capture semantic meaning:** They allow computers to understand that ""car"" and ""automobile"" are essentially the same thing.
+3.  **They are the foundation of modern AI:**
+    *   **Large Language Models (LLMs):** Words are turned into embeddings so the model can process their relationships.
+    *   **Recommendation Engines:** Spotify or Netflix turn users and movies into embeddings. If your ""user vector"" is close to a ""movie vector,"" the system recommends that movie.
+    *   **Search (Semantic Search):** When you search Google, it doesn't just look for matching words; it converts your query into an embedding and looks for content whose embeddings are ""mathematically close"" to your query.
+
+### Summary
+An embedding is a way of **turning ""meaning"" into ""geometry.""** By placing data points in a multidimensional space where distance equals similarity, machine learning models can navigate the world of human information with logical precision.",
+Q17,How do I find the shortest path between two nodes in Neo4j?,semantic_cache,0.95,MISS,0.7529407370413944,,Q02,How does the MATCH clause work in Neo4j Cypher?,3.782224100024905,True,True,"To find the shortest path in Neo4j, you use the built-in **`shortestPath`** function within a Cypher query. 
+
+Here are the most common ways to implement it, depending on your specific needs.
+
+---
+
+### 1. Basic Shortest Path
+If you just want the path with the fewest ""hops"" (relationships) between two nodes, use this pattern:
+
+```cypher
+MATCH (start:Person {name: 'Alice'}), (end:Person {name: 'David'})
+MATCH p = shortestPath((start)-[:KNOWS*..15]-(end))
+RETURN p
+```
+
+**Key parts of this query:**
+*   `shortestPath(...)`: This tells Neo4j to use the Breadth-First Search (BFS) algorithm to find the shortest connection.
+*   `[:KNOWS*..15]`: You **must** specify a relationship type and a depth limit. The `*..15` means ""look for a path of up to 15 hops."" Without a limit, Neo4j will throw an error to prevent memory issues.
+
+---
+
+### 2. Weighted Shortest Path (Dijkstra)
+If your relationships have ""costs"" (e.g., distance, time, or price) and you want the path with the lowest **total weight** rather than just the fewest hops, you should use the **Neo4j Graph Data Science (GDS) library**.
+
+1.  **Install/Enable GDS** (it comes standard with Neo4j Desktop or via plugin).
+2.  **Run the Dijkstra algorithm:**
+
+```cypher
+MATCH (source:Location {id: 'A'}), (target:Location {id: 'Z'})
+CALL gds.shortestPath.dijkstra.stream('myGraph', {
+    sourceNode: source,
+    targetNode: target,
+    relationshipWeightProperty: 'distance'
+})
+YIELD index, sourceNode, targetNode, totalCost, nodeIds, path
+RETURN totalCost, path
+```
+
+*Note: You must first project your graph into the GDS memory using `gds.graph.project` before running this command.*
+
+---
+
+### 3. All Shortest Paths
+Sometimes there are multiple paths that share the same shortest length. If you want to see all of them, use `allShortestPaths`:
+
+```cypher
+MATCH (start:Person {name: 'Alice'}), (end:Person {name: 'David'})
+MATCH p = allShortestPaths((start)-[:KNOWS*..15]-(end))
+RETURN p
+```
+
+---
+
+### Important Tips for Performance:
+1.  **Always use Indexes:** Ensure that the properties you are matching on (e.g., `name` or `id`) have a schema index. Otherwise, Neo4j has to perform a full label scan, which is very slow.
+    *   Create an index: `CREATE INDEX FOR (p:Person) ON (p.name)`
+2.  **Directionality:** If you don't care about the direction of the relationship (e.g., Alice knows David is the same as David knows Alice), omit the arrow:
+    *   `shortestPath((start)-[:KNOWS*]-(end))` (Undirected)
+    *   `shortestPath((start)-[:KNOWS*]->(end))` (Directed)
+3.  **Depth Limit:** Always keep the `*..n` limit as small as possible. Searching through 100+ hops in a massive graph will cause the query to time out or consume excessive memory.
+
+**Which method should you choose?**
+*   If you just need **fewest connections**: Use the built-in `shortestPath` (Method 1).
+*   If you need to **factor in distance/cost/time**: Use the GDS Dijkstra library (Method 2).",
+Q18,What is the difference between SQL and NoSQL databases?,semantic_cache,0.95,MISS,0.7992565094966101,,Q14,What is the difference between a clustered and a non-clustered index?,3.287449800001923,True,True,"The fundamental difference between SQL (Relational) and NoSQL (Non-relational/Distributed) databases lies in **how they organize data, how they scale, and the flexibility of their structure.**
+
+Here is a breakdown of the key differences:
+
+---
+
+### 1. Data Structure
+*   **SQL (Relational):** Data is stored in **tables** with rows and columns. You must define a strict schema (the structure of your data) before you insert anything. Each row represents a record, and each column represents a specific attribute.
+*   **NoSQL (Non-relational):** Data is stored in various formats, such as **documents (JSON/BSON), key-value pairs, wide-column stores, or graphs.** They are **schema-less** (or flexible), meaning you can add fields on the fly without changing the entire structure of the database.
+
+### 2. Scalability
+*   **SQL:** Typically **vertically scalable**. This means you increase capacity by adding more power (CPU, RAM, SSD) to a single server. Scaling out (adding more servers) is complex and often requires ""sharding.""
+*   **NoSQL:** Designed for **horizontal scalability**. You increase capacity by adding more servers to the database pool. This makes them ideal for massive datasets and high-traffic applications.
+
+### 3. Relationships and Queries
+*   **SQL:** Excellent for **complex queries and multi-row transactions.** SQL uses Structured Query Language, which is standardized and powerful for joining data across different tables (e.g., ""Show me all users who bought product X in the month of May"").
+*   **NoSQL:** Focuses on performance and speed for simple queries. Because data is often ""denormalized"" (nested inside a single document), you don't need complex joins. However, running complex, cross-document analytics can be more difficult.
+
+### 4. Consistency (ACID vs. BASE)
+*   **SQL:** Follows **ACID** properties (Atomicity, Consistency, Isolation, Durability). This guarantees that database transactions are processed reliably—the system is either 100% correct or it rolls back. This is essential for financial/banking applications.
+*   **NoSQL:** Generally follows the **BASE** model (Basically Available, Soft state, Eventual consistency). This prioritizes performance and availability over immediate consistency. It’s okay if the data is slightly ""stale"" for a few milliseconds, as long as the system stays fast and online.
+
+---
+
+### Comparison Summary
+
+| Feature | SQL Databases | NoSQL Databases |
+| :--- | :--- | :--- |
+| **Data Model** | Table-based | Document, Key-Value, Graph, Wide-column |
+| **Schema** | Rigid/Pre-defined | Flexible/Dynamic |
+| **Scalability** | Vertical (bigger server) | Horizontal (more servers) |
+| **Consistency** | ACID compliant | BASE model (Eventual consistency) |
+| **Best For** | Complex joins, financial data | Big data, real-time apps, content management |
+| **Examples** | MySQL, PostgreSQL, Oracle, SQL Server | MongoDB, Cassandra, Redis, DynamoDB |
+
+---
+
+### When to choose which?
+
+**Choose SQL if:**
+*   Data integrity and consistency are non-negotiable (e.g., banking, accounting).
+*   Your data structure is stable and unlikely to change frequently.
+*   You need to perform complex analytical queries across multiple related data sets.
+
+**Choose NoSQL if:**
+*   You are dealing with massive amounts of unstructured data (e.g., social media feeds, IoT sensor data).
+*   Your application requirements are evolving rapidly, and you need to change your data structure without downtime.
+*   You need high performance and massive scale across distributed cloud servers.",
+Q19,What is chunking in a RAG pipeline and why does chunk size matter?,semantic_cache,0.95,MISS,0.7530492193008411,,Q03,What is retrieval-augmented generation (RAG) and why is it used?,4.0962495999992825,True,True,"In a Retrieval-Augmented Generation (RAG) pipeline, **chunking** is the process of breaking down large documents into smaller, manageable pieces (segments or ""chunks"") before they are stored in a vector database.
+
+Because Large Language Models (LLMs) have a limited ""context window"" (the amount of information they can process at once) and because searching through millions of words for a specific answer is inefficient, chunking is a foundational step in building an effective RAG system.
+
+---
+
+### Why Chunk Size Matters
+
+Choosing the right chunk size is a balancing act—a ""Goldilocks"" problem where the size must be just right for your specific use case.
+
+#### 1. If the Chunk Size is Too Small:
+*   **Loss of Context:** The model may receive a fragment of information that lacks the necessary surrounding context to be understood. For example, if a chunk says ""He denied the allegations,"" the model won't know who ""he"" is or what the ""allegations"" are.
+*   **Fragmentation:** Information that describes a single concept might be split across two different chunks, leading to incomplete answers.
+
+#### 2. If the Chunk Size is Too Large:
+*   **Noise and Irrelevance:** Large chunks often contain ""noise""—unnecessary information that isn't relevant to the user’s query. This can distract the LLM and lead to ""hallucinations"" or answers that miss the point.
+*   **Semantic Dilution:** When you convert text to a vector (embedding), the mathematical representation is an average of all the words in that chunk. If a chunk covers five different topics, its vector will be a ""mush"" that doesn't accurately represent any of those topics well.
+*   **Token Limits:** Sending too many large chunks to the LLM will quickly exhaust your context window, leading to high costs and potential errors.
+
+---
+
+### Key Factors That Influence Chunking Strategy
+
+To find the optimal chunk size, developers usually consider these variables:
+
+#### A. Chunk Overlap
+Most pipelines use **sliding windows** with overlap (e.g., 500 characters per chunk with a 50-character overlap). This ensures that if a sentence or idea is cut off at the end of one chunk, it is preserved at the beginning of the next, maintaining semantic continuity.
+
+#### B. The Nature of the Data
+*   **Structured/Technical Docs:** If you are indexing code or legal documents, you may want smaller, highly specific chunks (e.g., individual functions or clauses).
+*   **Narrative/Conversational Data:** If you are indexing books or transcripts, you need larger chunks to capture the flow of the conversation and the narrative context.
+
+#### C. The Retrieval Method
+*   **Dense Retrieval:** If you are using embedding-based search (Semantic Search), you want chunks that represent a single, clear semantic topic.
+*   **Hybrid Search:** If you are using keyword search (BM25) alongside semantic search, you may need slightly larger chunks to ensure that specific keywords have a higher probability of appearing near relevant context.
+
+---
+
+### Best Practices for Optimization
+
+1.  **Semantic Chunking:** Instead of splitting by a fixed character count (e.g., ""every 500 characters""), modern RAG systems use models to detect *semantic breaks*—splitting text only when the topic changes (e.g., moving from a paragraph about ""Pricing"" to a paragraph about ""Technical Specifications"").
+2.  **Parent-Document Retrieval:** A popular advanced technique where you chunk documents into very small pieces for searching (to get high precision) but store a reference to a larger ""parent"" chunk. When a small chunk is retrieved, the system feeds the larger parent chunk to the LLM to ensure it has enough context.
+3.  **Experimentation:** There is no ""perfect"" size. Developers typically run **RAG evaluation** (using frameworks like Ragas or TruLens) to test different chunk sizes against a set of benchmark questions to see which settings produce the most accurate answers.
+
+### Summary
+*   **Too small:** You lose context and ""who/what"" references.
+*   **Too large:** You get ""semantic noise"" and diluted meaning.
+*   **The Goal:** Chunks should be large enough to contain a complete thought, but small enough to be highly specific to a user's query.",
+Q20,How does a time-to-live (TTL) setting work in a cache?,semantic_cache,0.95,MISS,0.6590839152747849,,Q12,What is the CAP theorem?,4.196337200002745,True,True,"In a caching system, a **Time-to-Live (TTL)** is a mechanism that defines the lifespan of a piece of cached data. It acts as an expiration timer, ensuring that the cache does not serve ""stale"" (outdated) information indefinitely.
+
+Here is a breakdown of how it works, why it is necessary, and the strategies behind it.
+
+---
+
+### 1. The Basic Lifecycle
+When an application requests data, it follows these steps:
+1.  **Request:** The app asks the cache for a specific key (e.g., `user_profile_123`).
+2.  **Lookup:** The cache checks if it has the data.
+    *   **If not present (Cache Miss):** The app fetches the data from the slow primary database, stores it in the cache, and **assigns it a TTL** (e.g., 3600 seconds/1 hour).
+    *   **If present (Cache Hit):** The cache checks the timestamp of the stored data.
+        *   **If the TTL has not expired:** The cache returns the data.
+        *   **If the TTL has expired:** The cache considers the data ""stale."" It deletes the record (or ignores it) and triggers a **Cache Miss**, forcing the app to fetch fresh data from the database.
+
+---
+
+### 2. Why do we need a TTL?
+Without a TTL, a cache would grow until it consumes all available memory. Furthermore, if the source data (the database) changes, the cache would continue to serve the old, incorrect data. TTL provides two main benefits:
+*   **Consistency:** It ensures that cached data eventually reflects the true state of the database.
+*   **Memory Management:** It helps clean up the cache automatically, allowing the system to remove old, rarely accessed data to make room for new items.
+
+---
+
+### 3. Expiration Strategies
+There are two primary ways a cache handles the ""death"" of an item once the TTL has passed:
+
+*   **Passive Expiration (Lazy Deletion):** The cache doesn't proactively delete the item when the timer hits zero. Instead, it only checks if the item is expired when a user tries to access it. If they try to access an expired item, the cache deletes it then and there.
+*   **Active Expiration:** The cache runs a background process that periodically scans the storage, identifies expired items, and purges them to free up memory, even if no one is requesting those items.
+
+---
+
+### 4. Choosing the ""Right"" TTL
+Setting a TTL is a balancing act between **performance** and **data freshness**:
+
+*   **Short TTL (e.g., seconds):**
+    *   *Pros:* Data is highly accurate/fresh.
+    *   *Cons:* Frequent ""cache misses"" result in more load on the primary database, slowing down the application.
+*   **Long TTL (e.g., days):**
+    *   *Pros:* Extremely fast performance; almost zero load on the database.
+    *   *Cons:* Risk of serving incorrect data if the source information changes.
+
+**Common Rule of Thumb:** 
+*   **Highly dynamic data** (e.g., stock prices, current weather) needs a very short TTL or a ""Write-Through"" cache (where the cache is updated immediately when the database is updated).
+*   **Static or slowly changing data** (e.g., user profile info, site configuration, blog posts) can have a long TTL.
+
+---
+
+### 5. Summary Analogy
+Think of a **refrigerator**.
+*   The **Database** is the grocery store (large, reliable, but you have to travel to get there).
+*   The **Cache** is your fridge (fast, but small).
+*   The **TTL** is the ""Best By"" date on a carton of milk.
+
+When you reach for the milk, you check the date. If it’s past the date (expired), you throw it away (delete it) and go to the store to get fresh milk (cache miss). If it’s within the date, you drink it (cache hit).",
+Q21,What is the difference between a primary key and a unique key in a relational database?,semantic_cache,0.95,MISS,0.9046704016239653,,Q01,What is the difference between a primary key and a foreign key in a relational database?,3.27884990000166,True,True,"In relational databases, both **Primary Keys** and **Unique Keys** are used to enforce data integrity and ensure that the values in a column (or set of columns) are distinct.
+
+However, they serve different functional and architectural purposes. Here are the primary differences:
+
+---
+
+### 1. The Core Purpose
+*   **Primary Key:** Its purpose is to **uniquely identify every row** in a table. It is the formal ""identity"" of the record.
+*   **Unique Key:** Its purpose is to **prevent duplicate values** in a specific column (or columns) that are not necessarily the main identifier for the row.
+
+### 2. Null Values
+*   **Primary Key:** Does **not allow `NULL` values**. Since it is the unique identifier, it must always exist to reference the row.
+*   **Unique Key:** **Allows `NULL` values.** Depending on the database system (like SQL Server or PostgreSQL), you can usually have multiple `NULL` entries in a unique column because `NULL` is not considered equal to another `NULL` (it is considered ""unknown"").
+
+### 3. Number per Table
+*   **Primary Key:** There can be **only one** Primary Key per table.
+*   **Unique Key:** There can be **multiple** Unique Keys per table. For example, in a `Users` table, you might have one unique key for an `Email_Address` and another for a `Phone_Number`.
+
+### 4. Database Optimization (Clustered vs. Non-Clustered)
+*   **Primary Key:** In many database systems (like SQL Server or MySQL’s InnoDB), the Primary Key automatically creates a **Clustered Index**. This physically reorders the data on the disk to match the index, making lookups by primary key extremely fast.
+*   **Unique Key:** Usually creates a **Non-Clustered Index**. This is a separate structure that points to the actual data location, which is slightly slower than a clustered index for retrieval.
+
+---
+
+### Summary Table
+
+| Feature | Primary Key | Unique Key |
+| :--- | :--- | :--- |
+| **Allows NULLs** | No | Yes (usually) |
+| **Quantity per table** | Only one | Multiple allowed |
+| **Index Type** | Usually Clustered | Usually Non-Clustered |
+| **Purpose** | Row Identification | Data integrity/Uniqueness |
+
+---
+
+### Real-World Example
+Consider a **`Students`** table:
+
+*   **`Student_ID` (Primary Key):** You must have this to distinguish between two students who might have the same name. It cannot be null.
+*   **`Email_Address` (Unique Key):** You want to ensure no two students register with the same email, but you don't use the email as the primary record identifier.
+*   **`Social_Security_Number` (Unique Key):** You want to ensure no duplicates, but it is not the primary way the database organizes the student records.
+
+### Which one should you choose?
+*   Use a **Primary Key** for the column that will act as the ""anchor"" for your table and for foreign key relationships in other tables.
+*   Use a **Unique Key** for any field where you want to enforce business logic that prevents duplicate entries (e.g., usernames, emails, or serial numbers).",
+Q22,How does the CREATE clause work in Neo4j Cypher?,semantic_cache,0.95,MISS,0.8624711038180393,,Q02,How does the MATCH clause work in Neo4j Cypher?,2.9712477999855764,True,True,"In Neo4j Cypher, the `CREATE` clause is used to **create nodes and relationships** in your database. 
+
+Here is a breakdown of how it works, its syntax, and key behaviors.
+
+---
+
+### 1. Creating a Single Node
+To create a node, you use parentheses `()` followed by a label (starting with a colon `:`).
+
+```cypher
+CREATE (p:Person {name: ""Alice"", age: 30})
+```
+*   **`p`**: This is a variable. You can use it later in the same query to reference this node.
+*   **`:Person`**: This is the label (the type of node).
+*   **`{...}`**: This is the property map (the data stored inside the node).
+
+---
+
+### 2. Creating Relationships
+To create a relationship, you link two nodes using an arrow `-->` or `<--`. You must specify the relationship type using a colon `:`.
+
+```cypher
+CREATE (a:Person {name: ""Alice""})-[:KNOWS]->(b:Person {name: ""Bob""})
+```
+*   This command creates two nodes AND the directed relationship between them in a single operation.
+
+---
+
+### 3. Creating Relationships Between Existing Nodes
+If you want to create a relationship between nodes that are already in the database, you must use `MATCH` first to find them, then `CREATE` to connect them.
+
+```cypher
+MATCH (a:Person {name: ""Alice""}), (b:Person {name: ""Bob""})
+CREATE (a)-[:KNOWS]->(b)
+```
+
+---
+
+### 4. Important: `CREATE` vs. `MERGE`
+This is the most critical concept for beginners.
+
+*   **`CREATE` always creates new data.** If you run the command `CREATE (a:Person {name: ""Alice""})` ten times, you will end up with ten different ""Alice"" nodes in your database.
+*   **`MERGE` acts as a ""Get or Create.""** It checks if a pattern exists. If it exists, it does nothing; if it doesn't exist, it creates it.
+
+**Recommendation:** Use `MERGE` if you want to avoid duplicate data. Use `CREATE` only when you specifically intend to add new, unique records every time.
+
+---
+
+### 5. Returning Results
+You can chain `RETURN` to the end of a `CREATE` clause to see what you just created.
+
+```cypher
+CREATE (c:Company {name: ""Neo4j""})
+RETURN c
+```
+
+---
+
+### Summary Checklist
+| Feature | Behavior |
+| :--- | :--- |
+| **Labels** | Use `:` (e.g., `:Person`) to categorize nodes. |
+| **Properties** | Use `{}` to store key-value pairs. |
+| **Relationships** | Use arrows `()-->()` to define connections. |
+| **Idempotency** | `CREATE` is **not** idempotent (running it twice creates duplicates). |
+| **Performance** | Use `CREATE` for bulk loading data when you are sure the data is unique. |
+
+**Pro Tip:** If you are importing large amounts of data, use `CREATE` combined with `LOAD CSV` for high-performance ingestion. If you are building an application where a user might save the same profile twice, always prefer `MERGE`.",
+Q23,What is the difference between retrieval-augmented generation and fine-tuning?,semantic_cache,0.95,MISS,0.8181572826460624,,Q03,What is retrieval-augmented generation (RAG) and why is it used?,3.2685231000068597,True,True,"To understand the difference between Retrieval-Augmented Generation (RAG) and Fine-Tuning, it is helpful to think of them as two different ways of ""educating"" an AI model.
+
+*   **RAG is like giving a student an open-book test.** The student doesn't need to memorize everything; they just need to know how to look up the right information in a textbook.
+*   **Fine-tuning is like sending a student to specialized training.** The student internalizes new patterns, styles, and behaviors so they become ""second nature.""
+
+---
+
+### 1. Retrieval-Augmented Generation (RAG)
+RAG connects a Large Language Model (LLM) to an external source of data (like a company database, a PDF collection, or the internet). When you ask a question, the system first searches your data for relevant facts and then passes those facts to the LLM to write a response.
+
+*   **Best for:** Current, factual, or proprietary information.
+*   **Key Advantage:** It is easy to update (you just add/remove files from your database) and provides citations (the model tells you exactly which document it used).
+*   **Key Limitation:** It depends on the quality of the search mechanism (the ""retriever""). If the search fails to find the right data, the model cannot answer correctly.
+
+### 2. Fine-Tuning
+Fine-tuning involves taking a pre-trained model and further training it on a specific dataset. You are essentially updating the model’s internal ""weights"" (its permanent memory) to change how it behaves or how it speaks.
+
+*   **Best for:** Changing the **style, tone, or specific formatting** of the output, or teaching the model to perform highly specific tasks (like turning legal jargon into plain English).
+*   **Key Advantage:** The model doesn't need external data to provide a response, making it faster and more consistent in style.
+*   **Key Limitation:** It is difficult to update. Once a model is fine-tuned, its knowledge is ""frozen."" If your data changes, you have to re-train the model, which is expensive and time-consuming. It is also prone to ""hallucinating"" if you try to use it to memorize factual data.
+
+---
+
+### Comparison Summary
+
+| Feature | Retrieval-Augmented Generation (RAG) | Fine-Tuning |
+| :--- | :--- | :--- |
+| **Primary Purpose** | Providing up-to-date, factual knowledge | Adapting tone, style, or specific tasks |
+| **Knowledge Source** | External database (dynamic) | Internal weights (static) |
+| **Update Frequency** | Instant (add a file) | Slow (requires re-training) |
+| **Accuracy** | High (can cite sources) | Moderate (can hallucinate facts) |
+| **Cost** | Lower (compute is not needed) | Higher (requires GPU/training time) |
+
+---
+
+### Which one should you choose?
+
+**Use RAG if:**
+*   You need the AI to answer questions based on your private company documents.
+*   Your data changes frequently (e.g., news, stock prices, internal policies).
+*   You need the model to provide citations for where it found the information.
+
+**Use Fine-Tuning if:**
+*   You want the AI to adopt a specific persona (e.g., ""speak like a pirate"" or ""write in the specific style of our brand"").
+*   You want the AI to follow a very strict output format (e.g., always returning a specific JSON schema).
+*   The task is highly repetitive and requires a deep understanding of a niche structure that general models don't grasp.
+
+**Pro-Tip:** You don’t have to choose just one. Many enterprise applications use **both**: They fine-tune a model to have a great ""personality"" and follow instructions perfectly, then use RAG to provide the model with the actual information it needs to answer questions.",
+Q24,How is Euclidean distance calculated between two vectors?,semantic_cache,0.95,MISS,0.8380972078467734,,Q04,How is cosine similarity calculated between two vectors?,2.5681805000058375,True,True,"The Euclidean distance between two vectors in an $n$-dimensional space is the length of the straight-line segment connecting them. It is derived from the Pythagorean theorem.
+
+### The Formula
+Given two vectors, $\mathbf{p}$ and $\mathbf{q}$, in an $n$-dimensional space:
+*   $\mathbf{p} = (p_1, p_2, \dots, p_n)$
+*   $\mathbf{q} = (q_1, q_2, \dots, q_n)$
+
+The Euclidean distance, $d(\mathbf{p}, \mathbf{q})$, is calculated as:
+
+$$d(\mathbf{p}, \mathbf{q}) = \sqrt{\sum_{i=1}^{n} (q_i - p_i)^2}$$
+
+---
+
+### Step-by-Step Calculation
+To calculate the distance manually, follow these steps:
+
+1.  **Subtract:** For each dimension, find the difference between the corresponding components ($q_i - p_i$).
+2.  **Square:** Square each of the differences obtained in step 1 ($(q_i - p_i)^2$).
+3.  **Sum:** Add all of the squared differences together ($\sum$).
+4.  **Square Root:** Take the square root of that sum.
+
+---
+
+### Example
+Suppose we have two vectors in 2D space:
+$\mathbf{p} = (1, 3)$
+$\mathbf{q} = (4, 7)$
+
+**1. Subtract:**
+$(4 - 1) = 3$
+$(7 - 3) = 4$
+
+**2. Square:**
+$3^2 = 9$
+$4^2 = 16$
+
+**3. Sum:**
+$9 + 16 = 25$
+
+**4. Square Root:**
+$\sqrt{25} = 5$
+
+The Euclidean distance between $(1, 3)$ and $(4, 7)$ is **5**.
+
+---
+
+### Implementation in Python (using NumPy)
+If you are working with data, the `numpy` library makes this calculation very efficient:
+
+```python
+import numpy as np
+
+p = np.array([1, 3])
+q = np.array([4, 7])
+
+# Calculate distance
+distance = np.linalg.norm(q - p)
+
+print(distance)  # Output: 5.0
+```
+
+### Why it matters
+*   **Geometry:** It represents the ""as-the-crow-flies"" distance.
+*   **Machine Learning:** It is used in algorithms like **K-Nearest Neighbors (KNN)** and **K-Means Clustering** to determine how ""close"" two data points are to each other.
+*   **Normalization:** Because Euclidean distance is sensitive to the scale of the data, it is common practice to **normalize** or **standardize** your data before calculating it.",
+Q25,What does BASE stand for in distributed databases?,semantic_cache,0.95,MISS,0.8043856378922469,,Q05,What does ACID stand for in database transactions?,2.9681902999873273,True,True,"In the context of distributed databases, **BASE** is an acronym that describes an alternative consistency model to the traditional ACID (Atomicity, Consistency, Isolation, Durability) model. 
+
+It is used primarily in NoSQL systems that prioritize high availability and scalability over strict consistency. BASE stands for:
+
+### 1. Basically Available (BA)
+The system guarantees availability. This means that even if parts of the system fail or a node goes down, the database will still respond to any request. However, it does not guarantee that the response will contain the most recent, up-to-the-second data.
+
+### 2. Soft State (S)
+The state of the system may change over time, even without new input. This is due to the process of ""eventual consistency."" Data might be in flux as the system propagates updates across distributed nodes. The state is ""soft"" because it is not necessarily stable or final at any given moment.
+
+### 3. Eventual Consistency (E)
+This is the core of the BASE model. The system will eventually become consistent once it stops receiving input. If you perform a read immediately after a write, you might get old data, but given enough time without further updates, all nodes in the cluster will synchronize and reflect the latest data.
+
+---
+
+### BASE vs. ACID: The Trade-off
+The distinction between these two models is often explained via the **CAP Theorem**, which states that a distributed system can only provide two out of three guarantees: Consistency, Availability, and Partition Tolerance.
+
+*   **ACID (Traditional RDBMS):** Prioritizes **Consistency** over Availability. It ensures that every transaction is processed reliably and all nodes reflect the exact same data at all times. This can cause latency or downtime if nodes cannot communicate.
+*   **BASE (Modern NoSQL):** Prioritizes **Availability** over Consistency. It is designed for massive scale and high-traffic applications (like social media feeds or shopping carts) where it is more important to keep the system running than to ensure that every user sees the exact same data at the exact same microsecond.
+
+**Summary:** 
+*   **ACID** is ""Pessimistic"" (prevents errors by locking data).
+*   **BASE** is ""Optimistic"" (allows for temporary inconsistency to ensure the system is always fast and responsive).",
+Q26,When should I use a relational database instead of a graph database?,semantic_cache,0.95,MISS,0.9492589792606869,,Q06,When should I use a graph database instead of a relational database?,3.8896763999946415,True,True,"Choosing between a relational database (RDBMS like PostgreSQL, MySQL, SQL Server) and a graph database (like Neo4j, ArangoDB, AWS Neptune) usually comes down to **how much ""traversal"" (connecting dots) your application does versus how much ""tabular processing"" it performs.**
+
+Here is a breakdown of when you should stick with a **Relational Database**.
+
+---
+
+### 1. When your data is highly structured and tabular
+If your data naturally fits into rows and columns (e.g., financial transactions, inventory logs, user profiles), a relational database is the industry standard.
+*   **Why:** Relational databases are optimized for operations on sets of data. They are incredibly efficient at filtering, sorting, and aggregating millions of rows based on specific columns. 
+*   **Graph alternative:** Trying to store simple, flat data in a graph often leads to ""data modeling overhead,"" where you spend more time managing nodes and edges than actually processing data.
+
+### 2. When you need complex analytical queries (OLAP)
+If your primary use case is ""Get me the total sales per region per month,"" SQL is superior.
+*   **Why:** SQL is specifically designed for aggregation, grouping, and window functions. Most graph databases struggle with massive analytical aggregations that span the entire dataset because they are built to explore local neighborhoods of data, not to crunch global statistics.
+
+### 3. When ACID compliance and transactional integrity are paramount
+While some graph databases are ACID-compliant, traditional RDBMS have decades of battle-tested reliability for mission-critical transactional integrity.
+*   **Why:** If you are building a banking or ledger system where every single write must be perfectly consistent and recoverable, the ecosystem of relational databases (and their mature backup/recovery tools) is safer and more reliable.
+
+### 4. When your ""joins"" are predictable and limited
+Graph databases excel when you have to follow an unknown number of relationships (e.g., ""Find all friends of friends up to 4 degrees of separation"").
+*   **However:** If you only ever need to join two or three tables (e.g., `Orders` join `Customers` join `Products`), a relational database will handle this via an index scan significantly faster than a graph engine can traverse edges.
+
+### 5. When you need a massive ecosystem and talent pool
+The ""Relational"" ecosystem is vastly larger than the ""Graph"" ecosystem.
+*   **Tooling:** BI tools (Tableau, PowerBI), ORMs (Hibernate, Entity Framework), and cloud-managed services are built for SQL first.
+*   **Talent:** It is significantly easier and cheaper to hire a developer who knows SQL than one who is an expert in Cypher (Neo4j’s query language) or Gremlin.
+
+---
+
+### Summary Table: Which one to pick?
+
+| Scenario | Choose Relational (RDBMS) | Choose Graph |
+| :--- | :--- | :--- |
+| **Data Structure** | Highly structured, tabular | Unstructured or deeply connected |
+| **Primary Goal** | Reporting, aggregation, CRUD | Discovery, pathfinding, pattern matching |
+| **Query Complexity** | Known, fixed schemas | Unknown, recursive, deep links |
+| **Join Depth** | Shallow (1–3 joins) | Deep (N-degree relationships) |
+| **Scale** | Great at row-level operations | Great at connection-level operations |
+
+---
+
+### The ""Hybrid"" Reality
+You don’t always have to pick one. Many modern architectures use a **Polyglot Persistence** approach:
+
+1.  **Use a Relational Database** as the ""Source of Truth"" for your core entity data (users, accounts, products).
+2.  **Use a Graph Database** as a secondary index or specialized service to store the *relationships* between those entities (social networks, recommendation engines, fraud detection pathways).
+
+**The Verdict:** If you are starting a new project, **start with a relational database unless you have a specific requirement to explore deep, multi-level relationships.** Relational databases are ""boring"" technology in the best way possible—they are stable, well-understood, and highly versatile. Switch to a graph database only when the SQL `JOIN` syntax becomes too cumbersome, slow, or impossible to maintain for your specific query patterns.",
+Q27,How do I drop an index on a column in PostgreSQL?,semantic_cache,0.95,MISS,0.8622002552168793,,Q08,How do I create an index on a column in PostgreSQL?,2.0454060999909416,True,True,"To drop an index in PostgreSQL, you use the `DROP INDEX` statement.
+
+### Basic Syntax
+If you know the name of the index, use:
+
+```sql
+DROP INDEX index_name;
+```
+
+### Safely Dropping (Preventing Errors)
+If you aren't sure if the index exists and want to avoid an error message if it doesn't, use the `IF EXISTS` clause:
+
+```sql
+DROP INDEX IF EXISTS index_name;
+```
+
+---
+
+### Important Considerations
+
+#### 1. What if you don't know the index name?
+If you only know the column name, you can find the index name by running this query:
+
+```sql
+SELECT indexname 
+FROM pg_indexes 
+WHERE tablename = 'your_table_name';
+```
+
+#### 2. Dropping indexes on Constraints
+If the index was created automatically as part of a `PRIMARY KEY` or `UNIQUE` constraint, you **cannot** drop the index directly using `DROP INDEX`. You must drop the constraint itself:
+
+```sql
+ALTER TABLE your_table_name 
+DROP CONSTRAINT constraint_name;
+```
+
+#### 3. Production Environments (Zero Downtime)
+In a high-traffic production environment, `DROP INDEX` takes an **Access Exclusive lock** on the table, which blocks all other operations (reads and writes) until it finishes. 
+
+If your table is very large, you should use the `CONCURRENTLY` keyword:
+
+```sql
+DROP INDEX CONCURRENTLY index_name;
+```
+
+**Note:** You cannot run `DROP INDEX CONCURRENTLY` inside a transaction block (`BEGIN`...`COMMIT`).",
+Q28,What is the difference between a token and an embedding in large language models?,semantic_cache,0.95,MISS,0.8872331200028605,,Q10,What is a token in the context of large language models?,3.281971800024621,True,True,"To understand the difference between a **token** and an **embedding**, it helps to think of them as two different ""languages"": one is for **human readability** (tokens), and the other is for **mathematical calculation** (embeddings).
+
+Here is the breakdown of how they differ and how they work together.
+
+---
+
+### 1. What is a Token? (The ""Word Piece"")
+A token is the basic unit of text that an LLM processes. Because computers cannot understand words, they first break text down into smaller chunks called tokens.
+
+*   **What they are:** Tokens can be whole words (e.g., ""apple""), parts of words (e.g., ""ing""), or even just single characters or punctuation marks.
+*   **The process:** When you type ""Large language models,"" the model breaks this into a list of integers (IDs). For example:
+    *   ""Large"" → ID 1245
+    *   "" language"" → ID 890
+    *   "" models"" → ID 342
+*   **The limitation:** Tokens are just arbitrary labels. An ID number like `1245` tells the computer nothing about what an ""apple"" is—it’s just a reference in a lookup table.
+
+---
+
+### 2. What is an Embedding? (The ""Meaning"")
+An embedding is a way of representing a token as a **long list of numbers (a vector)**. These numbers capture the **semantic meaning** of the token.
+
+*   **What they are:** An embedding is typically a list of hundreds or thousands of decimal numbers (e.g., `[0.12, -0.54, 0.89, ...]`). 
+*   **How it works:** Think of this as a ""map of meaning."" If you have a 3D coordinate system, ""King"" and ""Queen"" would be located very close to each other, while ""Apple"" would be located far away. 
+*   **The goal:** By converting a token into a vector, the computer can perform math on concepts. For example, the model can calculate: 
+    *   *Vector(""King"") - Vector(""Man"") + Vector(""Woman"") ≈ Vector(""Queen"")*
+
+---
+
+### Key Differences at a Glance
+
+| Feature | Token | Embedding |
+| :--- | :--- | :--- |
+| **Primary Nature** | An index or ID number. | A list of decimal numbers (vector). |
+| **Purpose** | To label pieces of text. | To represent the meaning of text. |
+| **Visibility** | Human-readable (if decoded back). | Not human-readable (it’s just math). |
+| **Spatial Relationship** | None. ID 1245 isn't ""closer"" to ID 1246. | High. Similar concepts are mathematically close. |
+| **Stage in LLM** | Early step (Tokenization). | Middle step (Input representation). |
+
+---
+
+### How they work together (The Workflow)
+
+1.  **Input:** You type ""I love coding.""
+2.  **Tokenization:** The model breaks it into tokens: `[""I"", "" love"", "" coding"", "".""]` and converts them into IDs: `[40, 1202, 5403, 13]`.
+3.  **Embedding Layer:** The model looks up these IDs in a giant table (the **Embedding Matrix**). It swaps the ID `1202` for a vector like `[0.23, -0.11, 0.88, ...]`.
+4.  **Processing:** Now that the computer has vectors, it can perform complex mathematical operations (attention mechanisms) to understand how the word ""love"" relates to ""coding"" in the context of your specific sentence.
+5.  **Output:** The model predicts the next token's embedding, which is then converted back into a human-readable word.
+
+**Summary:** You use **tokens** to chop the sentence up, and you use **embeddings** to give those chops meaning so the machine can ""think"" about them.",
+Q29,How do I back up a Neo4j database?,semantic_cache,0.95,MISS,0.7058603687529007,,Q17,How do I find the shortest path between two nodes in Neo4j?,2.961983799992595,True,True,"Backing up a Neo4j database depends on which edition you are using (**Community** vs. **Enterprise**) and whether the database is currently running.
+
+Here are the primary methods for backing up your data.
+
+---
+
+### 1. The Recommended Way (Enterprise Edition)
+If you are using Neo4j Enterprise, you should use the **`neo4j-admin backup`** tool. This tool allows for **online backups** (you don't have to shut down the database).
+
+**Command syntax:**
+```bash
+neo4j-admin database backup <database-name> --to-path=/path/to/backups --type=full
+```
+
+*   **Key benefit:** It creates a consistent backup while the database is serving traffic.
+*   **Incremental backups:** You can use `--type=incremental` to save time by only backing up changes since the last full backup.
+
+---
+
+### 2. The Offline Way (Community Edition)
+The `neo4j-admin backup` tool is **not available** in the Community Edition. For Community, you must shut down the database first to ensure data consistency.
+
+#### Step 1: Stop the database
+```bash
+sudo systemctl stop neo4j
+# OR
+neo4j stop
+```
+
+#### Step 2: Run the dump command
+Use the `neo4j-admin database dump` command to create a single archive file of your database:
+```bash
+neo4j-admin database dump <database-name> --to-path=/path/to/backups
+```
+*Note: Ensure the user running this command has write permissions to the destination folder.*
+
+#### Step 3: Restart the database
+```bash
+sudo systemctl start neo4j
+```
+
+---
+
+### 3. Copying the Data Directory (Not Recommended)
+You might see tutorials suggesting you simply copy the `/data/databases/` folder. 
+*   **Warning:** **Do not do this** unless the database is completely shut down and you have verified the integrity of the files. 
+*   If you copy files while Neo4j is running, your backup will likely be corrupted and unusable. **Always use `neo4j-admin` tools whenever possible.**
+
+---
+
+### Summary Table
+
+| Method | Edition | Running State | Best For |
+| :--- | :--- | :--- | :--- |
+| **`neo4j-admin backup`** | Enterprise | Online | Automated, frequent production backups. |
+| **`neo4j-admin dump`** | Community | Offline | Simple, reliable backups for smaller datasets. |
+| **`neo4j-admin load`** | Both | Offline | Restoring a backup created via `dump`. |
+
+---
+
+### How to Restore
+If you need to recover from a backup, use the `load` command. 
+
+**Important:** You must stop the database before loading a dump.
+
+```bash
+# Stop the database first
+neo4j stop
+
+# Load the dump
+neo4j-admin database load <database-name> --from-path=/path/to/backups --overwrite-destination=true
+
+# Start the database
+neo4j start
+```
+
+### Pro-Tips:
+1.  **Automation:** If you are on Community Edition, use a `cron` job to stop the database, run the `dump` command, and restart it during off-peak hours.
+2.  **Verify:** After creating a backup, always test it by loading it into a local/staging instance to ensure the file isn't corrupted.
+3.  **Permissions:** Make sure the `neo4j` user has ownership of the backup directory, otherwise the command may fail due to permission errors.",
+Q30,What is the difference between precision and recall in information retrieval?,semantic_cache,0.95,MISS,0.7291080621253404,,Q23,What is the difference between retrieval-augmented generation and fine-tuning?,3.1786989999818616,True,True,"In information retrieval, **Precision** and **Recall** are the two fundamental metrics used to evaluate the performance of a search engine or a classification model.
+
+To understand them, imagine you run a search query for ""cats."" The system returns 10 documents:
+*   **7** of them are actually about cats (**True Positives**).
+*   **3** of them are about dogs (**False Positives**).
+*   In the entire database, there are **15** total documents about cats, but your system only found **7** of them. (**6** were missed/not retrieved).
+
+---
+
+### 1. Precision (The ""Quality"" Metric)
+Precision measures **how many of the documents the system returned are actually relevant.** It answers the question: *""Of all the items the system flagged as relevant, how many were correct?""*
+
+*   **Formula:** `True Positives / (True Positives + False Positives)`
+*   **In our example:** 7 (relevant) / 10 (total returned) = **0.7 or 70%**
+*   **Key takeaway:** High precision means the system rarely returns irrelevant results (low ""noise"").
+
+### 2. Recall (The ""Quantity"" Metric)
+Recall measures **how many of the total relevant documents the system was able to find.** It answers the question: *""Of all the relevant items that exist in the database, how many did the system successfully retrieve?""*
+
+*   **Formula:** `True Positives / (True Positives + False Negatives)`
+*   **In our example:** 7 (found) / 15 (total existing) = **0.46 or 46%**
+*   **Key takeaway:** High recall means the system successfully finds most of the relevant information (low ""miss rate"").
+
+---
+
+### The Trade-off
+There is almost always an **inverse relationship** between precision and recall:
+
+*   **If you want high recall:** You can return every single document in your database. You will definitely find all the relevant ones, but your precision will be near zero because you’ve included thousands of irrelevant documents.
+*   **If you want high precision:** You can only return the one document you are 100% certain is relevant. Your precision will be 100%, but your recall will be terrible because you missed all the other relevant documents.
+
+### Summary Comparison
+
+| Feature | Precision | Recall |
+| :--- | :--- | :--- |
+| **Focus** | Exactness / Quality | Completeness / Quantity |
+| **Question** | How many selected items are relevant? | How many relevant items were selected? |
+| **Main Error** | False Positives (Too much junk) | False Negatives (Missing the gems) |
+
+### When to prioritize which?
+*   **Prioritize Precision:** When ""junk"" results are costly or annoying. For example, a **spam filter** needs high precision; you don't want an important email marked as spam.
+*   **Prioritize Recall:** When missing an item is dangerous or costly. For example, a **medical diagnosis** or a **legal e-discovery** search; it is better to have to look through a few irrelevant results than to accidentally miss a critical piece of evidence or a sign of disease.",
+Q31,Can you explain how a primary key differs from a foreign key in an RDBMS?,semantic_cache,0.95,MISS,0.9447290070106829,,Q01,What is the difference between a primary key and a foreign key in a relational database?,2.968743000004906,True,True,"In a Relational Database Management System (RDBMS), **Primary Keys** and **Foreign Keys** are the fundamental tools used to establish relationships between data.
+
+Here is the breakdown of how they differ and how they work together.
+
+---
+
+### 1. Primary Key (PK)
+A Primary Key is the ""identity card"" for a row in a table. It ensures that every record is unique and can be easily located.
+
+*   **Purpose:** To uniquely identify each record in a table.
+*   **Uniqueness:** Every value in the primary key column(s) must be unique. No two rows can share the same PK.
+*   **Null Values:** A primary key **cannot contain NULL values** (a record must have an ID to exist).
+*   **Quantity:** A table can have **only one** primary key (though a primary key can consist of multiple columns, known as a *composite key*).
+*   **Indexing:** By default, an RDBMS automatically creates a unique index on the primary key, which makes searching for records very fast.
+
+---
+
+### 2. Foreign Key (FK)
+A Foreign Key is a ""bridge"" that connects a row in one table to a row in another table. It enforces **referential integrity**.
+
+*   **Purpose:** To create a relationship between two tables (linking data).
+*   **Uniqueness:** Values in a foreign key column do **not** have to be unique (multiple records can point to the same parent).
+*   **Null Values:** A foreign key **can contain NULL values** (unless specifically set otherwise), which would simply mean the record is not currently associated with any parent record.
+*   **Quantity:** A table can have **multiple** foreign keys (pointing to various other tables).
+*   **Integrity:** It ensures that you cannot have an ""orphan"" record. For example, you cannot create an `Order` for a `Customer_ID` that does not exist in the `Customers` table.
+
+---
+
+### Summary Comparison Table
+
+| Feature | Primary Key | Foreign Key |
+| :--- | :--- | :--- |
+| **Definition** | Uniquely identifies a record. | Links to a Primary Key in another table. |
+| **Null Values** | Not allowed. | Allowed. |
+| **Duplicates** | Not allowed. | Allowed. |
+| **Table Count** | Only one per table. | Can have multiple per table. |
+| **Primary Goal** | Entity integrity (Uniqueness). | Referential integrity (Relationships). |
+
+---
+
+### A Practical Example
+Imagine an e-commerce database with two tables: **Customers** and **Orders**.
+
+**Table: Customers**
+| Customer_ID (PK) | Name |
+| :--- | :--- |
+| 101 | Alice |
+| 102 | Bob |
+
+**Table: Orders**
+| Order_ID (PK) | Product | Customer_ID (FK) |
+| :--- | :--- | :--- |
+| 5001 | Laptop | 101 |
+| 5002 | Phone | 101 |
+| 5003 | Tablet | 102 |
+
+*   **In the `Customers` table**, `Customer_ID` is the **Primary Key**. It ensures every customer is unique.
+*   **In the `Orders` table**, `Customer_ID` is the **Foreign Key**. It points back to the `Customers` table.
+*   **The link:** If you want to know who bought the Laptop, the database follows the Foreign Key (`101`) to the `Customers` table to retrieve ""Alice."" 
+*   **The rule:** You cannot add an order with `Customer_ID = 999` because no such customer exists in the `Customers` table. This is what the Foreign Key protects.",
+Q32,"In Cypher for Neo4j, what is the MATCH keyword used for and how do I use it?",semantic_cache,0.95,MISS,0.898280056250238,,Q02,How does the MATCH clause work in Neo4j Cypher?,3.486628499988001,True,True,"In Cypher, the **`MATCH`** keyword is the primary tool used to **search for patterns** in your graph database. It is equivalent to the `SELECT` statement in SQL; it tells Neo4j to look for specific nodes, relationships, or paths that match your criteria.
+
+---
+
+### How to use `MATCH`
+
+The core of a `MATCH` statement is the **ASCII-art syntax**, where parentheses `()` represent nodes and square brackets `[]` represent relationships.
+
+#### 1. Finding all nodes of a certain label
+If you want to return every node labeled `Person`:
+```cypher
+MATCH (p:Person)
+RETURN p
+```
+
+#### 2. Filtering by properties
+You can use curly braces `{}` inside the parentheses to filter for specific properties:
+```cypher
+MATCH (p:Person {name: 'Alice'})
+RETURN p
+```
+
+#### 3. Finding relationships (Paths)
+This is where Cypher becomes powerful. You can define a path by connecting nodes with an arrow `-->`.
+
+**Example:** Find all people who ""ACTED_IN"" a specific movie:
+```cypher
+MATCH (p:Person)-[:ACTED_IN]->(m:Movie {title: 'The Matrix'})
+RETURN p.name
+```
+*   `(p:Person)`: Finds nodes labeled Person and assigns them to variable `p`.
+*   `-[:ACTED_IN]->`: Looks for a directed relationship of type `ACTED_IN`.
+*   `(m:Movie ...)`: Looks for a node labeled Movie with that specific title.
+
+#### 4. Finding connected data (Friend of a Friend)
+You can chain multiple relationships together to traverse the graph:
+```cypher
+MATCH (p:Person {name: 'Alice'})-[:FRIEND]->(friend)-[:FRIEND]->(fof)
+RETURN fof.name
+```
+
+---
+
+### Pro-Tips for `MATCH`
+
+1.  **Variables are Optional:** If you don't need to reference a node later in your query, you can omit the variable name (e.g., `MATCH (:Person)-[:WORKS_AT]->(:Company)`).
+2.  **Directionality:** If you are unsure if the relationship is directed (or if you want to find it regardless of direction), simply omit the arrow tip: `MATCH (a)-[:FRIEND]-(b)`.
+3.  **Use with `WHERE`:** While you can put properties inside the `MATCH` pattern, it is often more readable to use a `WHERE` clause for complex logic (like range filters):
+    ```cypher
+    MATCH (p:Person)
+    WHERE p.age > 30
+    RETURN p
+    ```
+4.  **`OPTIONAL MATCH`:** If you want to find a pattern but don't want the query to fail (or return zero results) if the pattern isn't found, use `OPTIONAL MATCH`. It will return `null` for the missing parts instead of filtering out the row entirely.
+
+### Common Pitfalls
+*   **The ""Cartesian Product"":** If you write `MATCH (p:Person), (m:Movie)`, you are asking for every possible combination of Person and Movie. If you have 1,000 people and 1,000 movies, Neo4j will attempt to return 1,000,000 rows. Always try to link nodes with a relationship unless you specifically need a cross-join.
+*   **Case Sensitivity:** Cypher is case-sensitive. `MATCH (p:person)` is different from `MATCH (p:Person)`.",
+Q33,"Why do people combine LLMs with a retrieval step, i.e. what is RAG?",semantic_cache,0.95,MISS,0.8888813448198942,,Q03,What is retrieval-augmented generation (RAG) and why is it used?,3.591321599960793,True,True,"Combining Large Language Models (LLMs) with a retrieval step is known as **Retrieval-Augmented Generation (RAG)**. 
+
+To understand why it is the industry standard for enterprise AI, you first have to understand the two major limitations of a ""raw"" LLM:
+
+1.  **They are frozen in time:** An LLM’s knowledge is limited to the data it was trained on. If you ask GPT-4 about an event that happened this morning, or the status of your internal company project, it won't know.
+2.  **They hallucinate:** If an LLM doesn't know an answer, it often tries to ""fill in the blanks"" with plausible-sounding but completely fabricated information.
+
+---
+
+### What is RAG?
+Think of a standard LLM as an **""expert student taking a closed-book exam.""** They are relying entirely on their memory.
+
+RAG turns that student into an **""expert student taking an open-book exam.""** Before answering, the model is allowed to look up relevant documents, read them, and formulate an answer based on that specific evidence.
+
+### The RAG Process in 3 Steps:
+1.  **Retrieval:** When you ask a question, the system searches a database (usually a ""Vector Database"") for documents, manuals, or emails that are semantically related to your query.
+2.  **Augmentation:** The system takes those retrieved documents and ""stuffs"" them into the prompt along with your question. It tells the LLM: *""Using only the following information, answer the user's question.""*
+3.  **Generation:** The LLM generates an answer based on the retrieved context, effectively acting as a reasoning engine rather than a static database.
+
+---
+
+### Why do people use RAG? (The Benefits)
+
+#### 1. Access to Private or Real-Time Data
+This is the biggest driver for businesses. You cannot train (or ""fine-tune"") an LLM every time a new document is uploaded to your company's server. RAG allows the model to access your private data—like HR policies, technical documentation, or real-time news—without the data ever needing to be part of the model’s core training.
+
+#### 2. Reduction of Hallucinations
+When you provide the LLM with a specific text (the context) and instruct it to ""answer based on this,"" you drastically reduce the chance of it making things up. If the information isn't in the provided text, the model is much more likely to say, ""I don't have that information,"" rather than inventing a lie.
+
+#### 3. Citations and Transparency
+RAG enables **""grounding.""** Because the LLM retrieved specific chunks of text to build its answer, the system can provide citations. It can tell the user: *""According to the Employee Handbook (Page 12), your vacation policy is X.""* This builds trust, especially in legal, medical, or financial fields.
+
+#### 4. Lower Costs and Complexity
+Retraining or fine-tuning an LLM is incredibly expensive, slow, and requires massive technical resources. RAG is much ""lighter."" You simply update your document database (the vector store), and the LLM instantly has access to the new information.
+
+---
+
+### Summary Table
+
+| Feature | Raw LLM | RAG System |
+| :--- | :--- | :--- |
+| **Knowledge** | Static (training date) | Dynamic (live data) |
+| **Accuracy** | Prone to hallucinations | Grounded in facts |
+| **Privacy** | Hard to keep private | Data stays in your control |
+| **Citations** | Impossible | Easy to trace sources |
+
+**In short: People use RAG because they want the reasoning capabilities of a powerful AI without sacrificing accuracy, privacy, or the ability to work with up-to-date information.**",
+Q34,What is the formula for computing the cosine similarity of two vectors?,semantic_cache,0.95,MISS,0.932650280265449,,Q04,How is cosine similarity calculated between two vectors?,2.3433031999738887,True,True,"The **cosine similarity** of two vectors is a measure of the cosine of the angle between them. It determines whether two vectors are pointing in roughly the same direction.
+
+### The Formula
+
+Given two $n$-dimensional vectors, **$\mathbf{A}$** and **$\mathbf{B}$**, the cosine similarity is defined as:
+
+$$\text{similarity} = \cos(\theta) = \frac{\mathbf{A} \cdot \mathbf{B}}{\|\mathbf{A}\| \|\mathbf{B}\|}$$
+
+In expanded algebraic form, this is:
+
+$$\text{similarity} = \frac{\sum_{i=1}^{n} A_i B_i}{\sqrt{\sum_{i=1}^{n} A_i^2} \sqrt{\sum_{i=1}^{n} B_i^2}}$$
+
+---
+
+### Breakdown of the Components
+
+1.  **$\mathbf{A} \cdot \mathbf{B}$ (Dot Product):** This is the sum of the products of the corresponding elements of the two vectors:
+    $$(A_1 \times B_1) + (A_2 \times B_2) + \dots + (A_n \times B_n)$$
+
+2.  **$\|\mathbf{A}\|$ (Magnitude/Norm of A):** This is the Euclidean length of the vector, calculated as the square root of the sum of the squared elements:
+    $$\sqrt{A_1^2 + A_2^2 + \dots + A_n^2}$$
+
+3.  **$\|\mathbf{B}\|$ (Magnitude/Norm of B):** Similarly, the Euclidean length of vector B:
+    $$\sqrt{B_1^2 + B_2^2 + \dots + B_n^2}$$
+
+---
+
+### Key Properties
+*   **Range:** The result ranges from **-1 to 1**.
+    *   **1:** The vectors point in the exact same direction (perfect similarity).
+    *   **0:** The vectors are orthogonal (no correlation/perpendicular).
+    *   **-1:** The vectors point in opposite directions.
+*   **Orientation vs. Magnitude:** Cosine similarity only cares about the **direction** of the vectors, not their magnitude. This makes it particularly useful in fields like Natural Language Processing (NLP), where documents of different lengths can be compared based on the frequency of the words they contain.",
+Q35,What do the letters in ACID mean for database transactions?,semantic_cache,0.95,HIT,0.9532321651971724,Q05,Q05,What does ACID stand for in database transactions?,0.38274400000227615,True,False,"In database management, **ACID** is an acronym that describes the four key properties that guarantee a database transaction is processed reliably. 
+
+To qualify as an ACID-compliant transaction, a database operation must satisfy all four of these criteria:
+
+### 1. Atomicity
+**""All or nothing.""**
+A transaction is treated as a single ""unit."" If any part of the transaction fails, the entire transaction fails, and the database state is left unchanged. There is no such thing as a ""partial"" transaction. 
+*   *Example:* If you transfer money from Bank Account A to Bank Account B, Atomicity ensures that the money is not deducted from A without also being added to B.
+
+### 2. Consistency
+**""Valid state to valid state.""**
+A transaction must transition the database from one valid state to another, maintaining all predefined rules, constraints, cascades, and triggers. If a transaction would result in an invalid state (e.g., a negative balance where one isn't allowed), the database will roll back the transaction.
+
+### 3. Isolation
+**""Independent execution.""**
+Even if multiple transactions occur at the same time, the result should be the same as if they were executed sequentially. Transactions must not interfere with each other; intermediate states of a transaction should be invisible to other concurrent transactions. 
+*   *Example:* If two people try to book the last seat on a flight at the exact same time, the isolation property ensures only one person succeeds, and the other sees the seat as already booked.
+
+### 4. Durability
+**""Permanent results.""**
+Once a transaction has been ""committed"" (finalized), it will remain saved even in the event of a system failure, power outage, or crash. The changes are written to non-volatile memory (like a hard drive or SSD), ensuring the data is safe.
+
+***
+
+### Why does ACID matter?
+ACID properties are essential for **data integrity**. They are most commonly required in systems where accuracy is critical, such as **financial banking systems**, inventory management, and airline booking systems, where losing data or having ""half-finished"" transactions could lead to catastrophic errors.",
+Q36,My data is full of many-to-many relationships; should I pick a graph DB over a relational DB?,semantic_cache,0.95,MISS,0.8938559609514416,,Q06,When should I use a graph database instead of a relational database?,5.050923399976455,True,True,"Whether you should switch to a graph database (like Neo4j, ArangoDB, or AWS Neptune) depends on **how you intend to query that data**, not just the fact that the relationships exist.
+
+Relational databases (RDBMS) handle many-to-many (M2M) relationships perfectly well using junction tables. However, there is a ""tipping point"" where graph databases provide a massive advantage.
+
+Here is a breakdown to help you decide.
+
+---
+
+### Stay with an RDBMS (PostgreSQL, MySQL, etc.) if:
+
+1.  **You are doing ""Flat"" lookups:** If your queries are mostly about retrieving a user and their associated items (e.g., ""Find all tags for this post""), a relational DB is extremely fast and efficient.
+2.  **The depth is limited:** If you only ever need to join two or three tables, a relational database is perfectly capable. SQL `JOIN` operations are highly optimized.
+3.  **ACID and Consistency are paramount:** Relational databases are the gold standard for strict transactional integrity.
+4.  **Your team is already proficient in SQL:** The learning curve for graph query languages (like Cypher or Gremlin) can be steep.
+5.  **You need mature tooling:** RDBMS ecosystems (ORM support, backup tools, BI integrations) are far more mature than graph ecosystems.
+
+### Move to a Graph DB if:
+
+1.  **You need ""Deep Traversal"":** This is the #1 reason to switch. If you need to answer questions like: *""Find all friends of friends who like the same products I do, within 3 degrees of separation,""* an RDBMS will choke. SQL joins become exponentially slower as you increase the depth of the relationship (e.g., 5+ joins). Graph databases perform this ""pathfinding"" in constant time.
+2.  **The schema is highly variable:** If your relationships are not uniform—where a ""User"" might be connected to a ""Company"" in one way, a ""Project"" in another, and a ""Device"" in a third—graph databases handle this ""whiteboard-style"" schema much better than a rigid table structure.
+3.  **The focus is on ""Relationship Value"":** If you need to store properties *on* the relationship itself (e.g., ""User A *endorsed* User B *in* 2022 *for* Python skill""), graph databases treat relationships as first-class citizens, whereas SQL requires complex junction tables to achieve this.
+4.  **You are doing Graph Analytics:** If your requirements involve things like finding the ""shortest path,"" calculating ""centrality"" (who is the most important node in this network?), or community detection, graph databases have built-in algorithms for this.
+
+---
+
+### The ""Hybrid"" Strategy (The Pragmatic Path)
+
+You don't always have to choose one or the other. Many modern architectures use a **Polyglot Persistence** approach:
+
+*   **Use your Relational DB as the ""Source of Truth"":** Keep your user accounts, financial data, and primary entities in Postgres.
+*   **Use a Graph DB as a ""Search/Relationship Index"":** Sync the relationships (and only the relationships) into a Graph DB. When you need to run complex recommendation algorithms or social graph traversals, query the graph. When you need to display a user's profile, query the relational DB.
+
+### The Litmus Test
+Ask yourself: **""How many JOINs are in my most complex query?""**
+
+*   **If the answer is 1–3:** You don't need a graph database. Optimize your indexes in your RDBMS.
+*   **If the answer is 5+ or the number of JOINs is dynamic (i.e., you don't know how many levels deep you need to go):** You are suffering from ""Join Hell,"" and a graph database will likely save your project.
+
+**Recommendation:** If you are unsure, try to model your most complex query in your current RDBMS. If it takes more than 1–2 seconds to execute or the SQL query is a nightmare to read, spin up a local instance of Neo4j, import a sample of your data, and write the equivalent Cypher query. The difference in performance and code readability will usually be immediately obvious.",
+Q37,How does HNSW indexing make nearest-neighbor search over vectors faster?,semantic_cache,0.95,MISS,0.9419013144424955,,Q07,What is an HNSW index and how does it speed up vector search?,4.913699799973983,True,True,"To understand how **Hierarchical Navigable Small World (HNSW)** graphs make vector search fast, you first have to understand the problem it solves: **the curse of dimensionality.**
+
+In high-dimensional vector spaces, calculating the distance between a query and every single item in a dataset (brute-force/flat search) is computationally expensive—$O(N)$. HNSW turns this into a **logarithmic search**—$O(\log N)$—by organizing the data into a multi-layered, navigable structure.
+
+Here is how it achieves this speed:
+
+---
+
+### 1. The Core Concept: The ""Small World"" Phenomenon
+HNSW is based on the **Small World network** principle (the ""six degrees of separation"" idea). In a social network, you don't need to know everyone in the world to find a specific person; you just need to know a few well-connected people who know others.
+
+In HNSW, data points are nodes in a graph. Each node has ""edges"" (links) to its neighbors. If the graph is built correctly, you can reach any node in the dataset from any starting point by traversing only a small number of links.
+
+### 2. The Hierarchy: Multi-Layered Navigation
+The ""Hierarchical"" part is what makes the search efficient. HNSW builds a stack of layers:
+
+*   **The Top Layers (The ""Express Trains""):** These layers contain very few nodes. Because the nodes are sparse, the edges connect points that are very far apart in the vector space. This allows the search algorithm to make ""long jumps"" across the dataset, ignoring vast areas that are irrelevant.
+*   **The Bottom Layers (The ""Local Streets""):** These layers contain all the data points. They have very dense, local connections. These layers allow the algorithm to perform fine-grained, precise search once it has zoomed into the correct neighborhood.
+
+### 3. How the Search Works (The ""Greedy"" Algorithm)
+When you query the index for a vector, HNSW follows a specific path:
+
+1.  **Entry Point:** The search starts at the top layer at a pre-defined entry point.
+2.  **Greedy Traversal:** Within the current layer, the algorithm examines the neighbors of the current node. It moves to whichever neighbor is closest to the query vector. It repeats this until it reaches a node where no neighbor is closer to the query than the node itself (a local minimum).
+3.  **Descending:** Once it hits that local minimum, it drops down to the next lower layer, using the current node as the new entry point.
+4.  **Refinement:** This process repeats, layer by layer, getting closer and closer to the actual nearest neighbor. By the time it reaches the bottom layer (where all points exist), the search has already bypassed millions of irrelevant points and is already in the ""correct"" neighborhood.
+
+### 4. Analogy: The Global Travel System
+Imagine you want to fly from a small town in rural France to a small town in rural Japan:
+
+*   **Top Layer (International Hubs):** You start by flying from a regional airport to a massive hub like Paris CDG. This is a ""long jump"" that covers the bulk of the distance.
+*   **Middle Layer (National Airports):** You fly from Paris to Tokyo (Narita/Haneda).
+*   **Bottom Layer (Local Streets):** Once in Japan, you take a train to the specific local station near your destination.
+
+If you had to walk (brute force) from rural France to Japan, it would take years. By using the hierarchical structure of airports, you achieve the same result in hours.
+
+### Why is this better than other methods?
+*   **Vs. Brute Force:** Brute force calculates the distance to every single point. HNSW calculates distance to only a tiny fraction of the data.
+*   **Vs. Inverted File Index (IVF):** IVF partitions data into clusters. If your query sits on the boundary of a cluster, you might miss the true neighbor. HNSW is a graph, so there are no ""hard boundaries"" to get stuck in; it is inherently more flexible.
+*   **High Recall:** Because the graph is highly connected, the probability of the ""greedy"" algorithm getting lost or stuck in a suboptimal path is extremely low.
+
+### Summary
+HNSW makes search faster by **pruning the search space.** Instead of looking at the whole dataset, it uses the **top layers as a roadmap** to navigate to the correct neighborhood, and the **bottom layers for precise, local search.**",
+Q38,How can I add an index to a column in Postgres?,semantic_cache,0.95,HIT,0.9528034151767759,Q08,Q08,How do I create an index on a column in PostgreSQL?,0.3470234000124037,True,False,"To create an index in PostgreSQL, you use the `CREATE INDEX` command. The most common type of index is the **B-tree**, which is the default in PostgreSQL.
+
+### 1. Basic Syntax
+To create a simple index on a single column:
+
+```sql
+CREATE INDEX index_name ON table_name (column_name);
+```
+
+*   **`index_name`**: A unique name for your index (e.g., `idx_users_email`).
+*   **`table_name`**: The name of the table.
+*   **`column_name`**: The column you want to index.
+
+---
+
+### 2. Common Scenarios
+
+#### Unique Index
+If you want to ensure no two rows have the same value in a column (and improve lookups), use:
+```sql
+CREATE UNIQUE INDEX idx_users_email ON users (email);
+```
+
+#### Index on Multiple Columns (Composite Index)
+Use this if your queries often filter by two or more columns simultaneously (e.g., `WHERE last_name = 'Smith' AND first_name = 'John'`):
+```sql
+CREATE INDEX idx_users_names ON users (last_name, first_name);
+```
+
+#### Indexing an Expression (Function-based)
+If you frequently search by a function result (like lowercase), you can index the result of that function:
+```sql
+CREATE INDEX idx_users_lower_email ON users (LOWER(email));
+```
+*Note: To use this index, your query must also use `LOWER(email)`.*
+
+---
+
+### 3. Best Practices & Tips
+
+*   **Don't over-index:** Every time you `INSERT`, `UPDATE`, or `DELETE` data, the database has to update your indexes. This slows down write performance. Only index columns that are frequently used in `WHERE`, `JOIN`, or `ORDER BY` clauses.
+*   **Concurrent Creation (Production):** Creating an index locks the table against writes. If you are in a production environment with heavy traffic, use the `CONCURRENTLY` keyword to avoid downtime:
+    ```sql
+    CREATE INDEX CONCURRENTLY idx_users_email ON users (email);
+    ```
+    *Note: This takes longer to complete but does not lock the table.*
+*   **View your indexes:** You can see all indexes on a table by typing this in `psql`:
+    ```bash
+    \d table_name
+    ```
+
+### How do I know if I need an index?
+If your query is slow, run `EXPLAIN ANALYZE` before your query:
+```sql
+EXPLAIN ANALYZE SELECT * FROM users WHERE email = 'test@example.com';
+```
+Look for **""Seq Scan""** (Sequential Scan). This means PostgreSQL is reading the entire table row-by-row. If you see this on a large table, an index will likely provide a significant speed boost.",
+Q39,Why do we normalize tables in database design?,semantic_cache,0.95,MISS,0.8928823691764584,,Q09,What is the purpose of database normalization?,3.3427535999799147,True,True,"Database normalization is the process of structuring a relational database to reduce data redundancy and improve data integrity.
+
+Think of normalization as **organizing a messy filing cabinet** so that you never have to write the same information in two different places.
+
+Here are the primary reasons why we normalize tables:
+
+---
+
+### 1. Eliminating Data Redundancy
+Without normalization, you often end up storing the same information repeatedly.
+*   **The Problem:** Imagine a `Orders` table where you store the Customer's name and address for every single order. If a customer places 50 orders, their address is saved 50 times.
+*   **The Solution:** Normalization encourages you to create a separate `Customers` table. You store the address once and link it to the orders using a `CustomerID`. This saves physical storage space.
+
+### 2. Preventing Update Anomalies
+When data is duplicated, updating it becomes a nightmare.
+*   **The Problem:** If that customer moves to a new house, you would have to find every one of their 50 orders and update the address in every single row. If you miss one, your database now has conflicting information.
+*   **The Solution:** With a separate `Customers` table, you update the address **in one place**, and it instantly reflects across all associated orders.
+
+### 3. Preventing Insertion Anomalies
+Sometimes you cannot add data to a database because of how the tables are structured.
+*   **The Problem:** If your database requires an `OrderID` to create a row, you literally cannot add a new customer to your system until they place their first order. You are blocked from storing ""Customer"" data because the ""Order"" data doesn't exist yet.
+*   **The Solution:** By separating entities (Customers, Orders, Products) into their own tables, you can add a customer without needing an order, and vice versa.
+
+### 4. Preventing Deletion Anomalies
+Sometimes deleting one piece of data accidentally deletes something else you wanted to keep.
+*   **The Problem:** If you store both ""Customer"" and ""Order"" data in one table, and you delete the last order a customer made, you might inadvertently delete the customer's contact information from the database entirely.
+*   **The Solution:** Normalization ensures that deleting an order record only removes the order information, leaving the customer’s profile intact.
+
+### 5. Improving Data Integrity
+Normalization forces you to define clear relationships between data (using Primary Keys and Foreign Keys). This makes it easier to enforce ""Referential Integrity,"" which prevents ""orphaned"" records (e.g., an order that belongs to a customer who doesn't exist).
+
+---
+
+### Is Normalization Always Good?
+While normalization is standard practice, there is one major trade-off: **Performance.**
+
+Because normalization spreads data across many tables, you have to use **JOINs** to pull that data back together. In systems with massive amounts of data or complex analytical needs, joining 10 tables can slow down your application.
+
+*   **OLTP (Online Transaction Processing):** Systems like banking or e-commerce rely on high normalization to ensure data accuracy.
+*   **OLAP (Online Analytical Processing):** Data warehouses often use **Denormalization** (intentionally adding redundancy) to make reading data faster for business reporting.
+
+### Summary
+We normalize tables to **make data reliable.** By organizing tables so that each piece of information is stored in exactly one place, we ensure that the database is easy to maintain, accurate, and protected from the logical errors that occur when data is copied across multiple rows.",
+Q40,"In LLMs, what exactly is meant by a 'token'?",semantic_cache,0.95,MISS,0.9229637689058424,,Q10,What is a token in the context of large language models?,3.4787659000139683,True,True,"In the context of Large Language Models (LLMs), a **token** is the fundamental unit of text that the model ""reads"" and ""writes.""
+
+You can think of tokens as the **""atomic pieces""** of language. LLMs do not process text letter-by-letter or word-by-word; instead, they break text down into these chunks.
+
+Here is a breakdown of how tokens work and why they are used.
+
+---
+
+### 1. What does a token look like?
+Tokens can be single characters, parts of words, whole words, or even punctuation and whitespace. 
+
+*   **Short words** are often a single token (e.g., `""apple""`).
+*   **Long or complex words** are broken into multiple tokens (e.g., `""tokenization""` might become `[""token"", ""ization""]`).
+*   **Common patterns** (like common suffixes like ""-ing"" or ""-ed"") are usually assigned their own tokens to make the model more efficient.
+
+**Example:**
+The sentence *""Learning is fun!""* might be broken into the following tokens:
+`[""Learn"", ""ing"", "" is"", "" fun"", ""!""]`
+
+### 2. Why don't they just use words?
+If LLMs used whole words, the ""vocabulary"" of the model would be millions of entries long, including every conjugation (run, runs, running, ran). It would also struggle with words it had never seen before (like a misspelling or a brand-new slang term).
+
+By using sub-word tokens:
+*   **Efficiency:** The model can build a massive vocabulary using a small, fixed list of common sub-word patterns (usually between 30,000 and 150,000 tokens).
+*   **Flexibility:** If the model encounters a word it has never seen (like ""unfriendable""), it can still process it by breaking it down into known pieces: `[""un"", ""friend"", ""able""]`.
+*   **Efficiency in computation:** Math symbols, whitespace, and programming code structures are handled more consistently as tokens than as loose characters.
+
+### 3. The ""Rule of Thumb""
+Because tokens vary in length, there is no direct 1-to-1 ratio between words and tokens. However, in the English language, a common heuristic is:
+> **1,000 tokens ≈ 750 words**
+
+Or, put another way, **1 token is roughly ¾ of a word.**
+
+### 4. Why should you care?
+Understanding tokens is important for three main reasons:
+
+1.  **Cost:** Most LLM providers (like OpenAI or Anthropic) charge by the token, not by the word or request. You are paying for the total number of tokens in your prompt + the total number of tokens in the response.
+2.  **Context Window Limits:** Every LLM has a ""context window"" (the maximum number of tokens it can hold in its ""working memory"" at once). If you paste a 500-page book into a chatbot, you might exceed the token limit, causing the model to ""forget"" the beginning of the text.
+3.  **Performance:** LLMs have difficulty with tasks that require counting or specific manipulation of characters (like ""How many 'r's are in 'strawberry'?"") because they don't see the letters—they see the token `[""straw"", ""berry""]`. They have to ""guess"" the spelling based on the patterns they learned during training.
+
+### How do I check my tokens?
+Most developers use a process called **Tokenization**. If you want to see how a specific model (like GPT-4) breaks down your text, you can use a [Tokenizer Tool](https://platform.openai.com/tokenizer) provided by the AI companies. It will show you exactly how your input is sliced into those numeric IDs that the computer actually processes.",
+Q41,Walk me through how vectors get stored and queried in Qdrant.,semantic_cache,0.95,MISS,0.9292130720943831,,Q11,How does Qdrant store and search vectors?,4.403428799996618,True,True,"To understand how Qdrant works, you have to visualize the journey of data from a raw ""blob"" of numbers (vectors) into a highly optimized index that allows for millisecond-speed searching.
+
+Here is the step-by-step walkthrough of how vectors are stored and queried in Qdrant.
+
+---
+
+### Part 1: The Storage Pipeline (Ingestion)
+
+When you send a vector to Qdrant, it doesn’t just sit in a flat table. It undergoes a structured transformation process:
+
+#### 1. Point Creation
+A **Point** in Qdrant consists of three things:
+*   **ID:** The unique identifier.
+*   **Vector:** The array of floats (e.g., `[0.12, -0.5, 0.88...]`).
+*   **Payload:** A JSON object containing metadata (e.g., `{""category"": ""news"", ""date"": ""2023-10-01""}`).
+
+#### 2. Sharding
+Qdrant is designed to scale. It divides the data into **shards**. If you have a massive dataset, Qdrant splits it across multiple nodes or physical partitions. Each shard acts as a mini-database that can be indexed independently.
+
+#### 3. Segmenting
+Inside each shard, Qdrant breaks data into **Segments**.
+*   **Active Segments:** When you first upload data, it goes into a segment that is optimized for fast insertions.
+*   **Optimized Segments:** Once a segment reaches a certain size, Qdrant ""flushes"" it and builds a static, read-only index. This is where the magic happens.
+
+#### 4. The HNSW Indexing (The ""Secret Sauce"")
+Qdrant uses **HNSW (Hierarchical Navigable Small World)** graphs.
+*   Instead of comparing your query vector against every single vector (brute force), Qdrant builds a multi-layered graph.
+*   **Top layers:** Have fewer connections (long-distance ""express"" routes).
+*   **Bottom layers:** Have many connections (dense local neighborhoods).
+*   This structure allows the search algorithm to ""zoom in"" on the approximate area of the vector space very quickly.
+
+---
+
+### Part 2: The Query Pipeline (Retrieval)
+
+When you send a query vector, Qdrant follows this path to find the ""nearest neighbors"":
+
+#### 1. Filtering (Pre-filtering)
+If your query includes filters (e.g., `category == ""news""`), Qdrant uses a **Payload Index**. It uses bitmasks to quickly eliminate all vectors that don't match your criteria *before* it even looks at the vector space. This ensures you only search within the relevant subset of data.
+
+#### 2. Graph Traversal
+The search engine enters the HNSW graph at the top layer.
+*   It calculates the distance (e.g., Cosine Similarity or Euclidean distance) between your query vector and the ""entry points"" in the top layer.
+*   It moves to the node that is closest to your query.
+*   It drops down to the next, denser layer, repeating the process until it reaches the bottom layer.
+*   It stops when it finds a local cluster of vectors that are closest to your target.
+
+#### 3. Quantization (Optimization)
+If you have millions of vectors, Qdrant might use **Quantization** (specifically Product Quantization). 
+*   This compresses the vectors by representing them with fewer bits. 
+*   It slightly reduces accuracy but significantly increases speed and reduces RAM usage, allowing you to fit massive indexes into memory.
+
+#### 4. Scoring and Final Ranking
+Once the HNSW traversal returns the ""top N"" candidates, Qdrant performs a precise calculation to rank them. It then merges results from all shards (if sharded) and returns the final list of vectors along with their metadata.
+
+---
+
+### Summary Visualization
+
+| Stage | Process | Purpose |
+| :--- | :--- | :--- |
+| **Ingestion** | Payload/Vector/ID mapping | Organize data for retrieval. |
+| **Indexing** | HNSW Graph construction | Enable ""smart"" navigation instead of scanning everything. |
+| **Filtering** | Payload index lookup | Narrow the search space instantly. |
+| **Traversal** | Graph navigation | Fast-track to the correct region of the vector space. |
+| **Scoring** | Distance calculation | Return the most mathematically similar items. |
+
+### Why this is efficient:
+*   **Memory-mapped files:** Qdrant uses memory mapping, meaning it doesn't need to load the entire database into RAM if it doesn't have to; it pulls data from the disk efficiently as needed.
+*   **Rust implementation:** Qdrant is written in Rust, which allows for safe, high-concurrency performance without the overhead of a garbage collector.",
+Q42,Can you explain the CAP theorem for distributed systems?,semantic_cache,0.95,MISS,0.9265046000019772,,Q12,What is the CAP theorem?,5.017287000024226,True,True,"The **CAP Theorem** is a foundational principle in distributed systems design. It states that it is impossible for a distributed data store to simultaneously provide more than two out of the following three guarantees:
+
+1.  **Consistency (C):** Every read receives the most recent write or an error. In a consistent system, once data is written, every subsequent read across all nodes will return that new data.
+2.  **Availability (A):** Every request receives a (non-error) response, without the guarantee that it contains the most recent write. Essentially, the system remains operational even if some nodes are down.
+3.  **Partition Tolerance (P):** The system continues to operate despite an arbitrary number of messages being dropped (or delayed) by the network between nodes.
+
+---
+
+### The Core Rule: You must choose P
+In a distributed system, **network partitions are inevitable.** Networks fail, cables are cut, and packets are dropped. Because you cannot prevent partitions, you effectively have to choose between **Consistency** and **Availability** whenever a partition occurs.
+
+This gives us the three categories:
+
+#### 1. CP (Consistency + Partition Tolerance)
+The system prioritizes data correctness. If a network partition occurs, the system will shut down non-consistent nodes or refuse to answer queries until the partition is resolved to ensure no stale data is read.
+*   **Best for:** Systems where data accuracy is non-negotiable (e.g., banking systems, distributed locking services).
+*   **Examples:** MongoDB (default mode), HBase, Redis (in certain configurations), Google Spanner.
+
+#### 2. AP (Availability + Partition Tolerance)
+The system prioritizes staying online. If a partition occurs, all nodes will continue to accept reads and writes, even if they cannot synchronize with each other. This means different nodes might return different (potentially stale) data.
+*   **Best for:** Systems where uptime is more important than absolute consistency (e.g., social media feeds, shopping carts, DNS).
+*   **Examples:** Cassandra, DynamoDB, CouchDB.
+
+#### 3. CA (Consistency + Availability)
+In theory, a CA system provides consistency and availability across all nodes. However, this is only possible if there are **no network partitions.** Since network failures are a physical reality in distributed systems, a ""pure"" CA system is impossible in a wide-area network.
+*   **Note:** Many people argue that CA systems don't exist in distributed computing; they are simply single-node databases (like a standard RDBMS) where the ""distributed"" part is ignored.
+
+---
+
+### The ""Misconception""
+A common mistake is thinking you must choose between C, A, and P permanently. 
+
+In reality, the CAP theorem is about **what happens during a network partition.** When the network is healthy, a system can often provide both Consistency and Availability. It is only when a partition occurs that the system is forced to choose: 
+*   Stop responding to ensure Consistency (**CP**).
+*   Keep responding with potentially stale data to ensure Availability (**AP**).
+
+### Summary Table
+
+| Choice | Trade-off |
+| :--- | :--- |
+| **CP** | You sacrifice Availability to ensure that every node shows the same, correct data. |
+| **AP** | You sacrifice Consistency to ensure the system never stops responding to users. |
+| **CA** | Theoretically perfect, but impossible in distributed systems because networks fail. |
+
+**Pro Tip:** If you are designing a system, don't just ask ""Am I CP or AP?"" Ask: *""What is the business impact if a user sees slightly old data?""* (if low, choose AP) versus *""What is the business impact if the service goes down entirely?""* (if high, choose CP).",
+Q43,What techniques help make a language model less likely to make things up?,semantic_cache,0.95,MISS,0.8649927472292434,,Q13,How can I reduce hallucinations in LLM responses?,3.585597899975255,True,True,"The tendency of language models to ""make things up"" is known as **hallucination**. Because models are probabilistic—they predict the next most likely token rather than retrieving stored facts—they are prone to prioritize linguistic fluency over factual accuracy.
+
+To mitigate this, developers and users employ a multi-layered approach:
+
+### 1. Retrieval-Augmented Generation (RAG)
+This is currently the most effective technique for reducing hallucinations. Instead of relying solely on the model’s internal ""memory,"" the system is connected to an external, trusted database (like a company's internal documentation, a vector database, or a web search index).
+*   **How it works:** When a user asks a question, the system retrieves relevant documents first and injects them into the prompt. The model is then instructed: *""Answer the question using only the provided context.""*
+*   **Why it works:** It shifts the model's task from ""recalling a fact"" to ""summarizing provided evidence.""
+
+### 2. Prompt Engineering Constraints
+How you phrase the prompt significantly affects the output.
+*   **""I don't know"" clause:** Explicitly instructing the model, ""If you do not know the answer based on the provided information, state that you do not know. Do not make up an answer.""
+*   **Role-playing/Persona:** Giving the model a persona (e.g., ""You are a precise technical researcher"") can sometimes align the model with a more rigorous output style.
+*   **Chain of Thought (CoT):** Asking the model to ""think step-by-step"" or ""explain your reasoning before giving the final answer"" forces the model to verify its logic before committing to a final conclusion.
+
+### 3. Adjusting Generation Parameters
+You can control the ""creativity"" of the model via API settings:
+*   **Temperature:** Setting the temperature to `0` (or near zero) makes the model deterministic. It will consistently choose the most likely next word rather than taking ""creative risks."" This is essential for factual tasks.
+*   **Top-P (Nucleus Sampling):** Lowering Top-P restricts the model's pool of choices to only the most probable tokens, further narrowing the focus to likely, factual responses.
+
+### 4. Self-Correction and Multi-Agent Systems
+Modern systems often use ""checkers"" to verify the output:
+*   **Self-Consistency:** The model generates the same answer three times. If the answers differ, the system flags a potential hallucination.
+*   **Verification Loops:** A secondary model is tasked with checking the first model's output against a source text. If the second model finds a statement that isn't supported, it prompts a rewrite.
+*   **Multi-Agent Debate:** One model generates an answer, and another model acts as a ""critic"" to find flaws or contradictions, which the first model then corrects.
+
+### 5. Grounding and Citations
+Requiring the model to provide **citations** is a major deterrent against lying. 
+*   When a model is forced to link a claim to a specific sentence in a source document (e.g., ""[1]""), it is statistically much less likely to invent information because it cannot find a corresponding citation.
+
+### 6. Fine-Tuning and RLHF
+*   **Supervised Fine-Tuning (SFT):** Training the model on datasets that contain high-quality, fact-checked responses.
+*   **Reinforcement Learning from Human Feedback (RLHF):** Humans rate the model’s responses. By penalizing the model for hallucinating during training, the model learns that ""truthfulness"" is a high-reward trait.
+
+### 7. Knowledge Graphs
+Integrating a **Knowledge Graph** (a structured representation of facts, e.g., ""Paris is the capital of France"") with a language model provides a layer of symbolic logic that the model can query. This acts as a ""source of truth"" that checks the model's output before it is displayed to the user.
+
+---
+
+### Summary Checklist for Users:
+If you are using a chatbot and want to minimize hallucinations, follow these three steps:
+1.  **Lower the temperature** (if you have control over it).
+2.  **Provide the source material** (copy-paste the article or document you want the model to analyze).
+3.  **Use a negative constraint:** Add ""Answer only using the information provided. If the answer is not in the text, say 'I don't have enough information.'""",
+Q44,How do clustered indexes differ from non-clustered ones?,semantic_cache,0.95,HIT,0.9715813569484536,Q14,Q14,What is the difference between a clustered and a non-clustered index?,0.34089259995380417,True,False,"To understand the difference between clustered and non-clustered indexes, it helps to think of a **textbook**.
+
+---
+
+### 1. Clustered Index (The Textbook Itself)
+A clustered index determines the **physical order** of the data in the table. Because the data can only be sorted in one way, you can have **only one** clustered index per table.
+
+*   **How it works:** It stores the actual data rows in the leaf nodes of the index structure. When you search for a value, the database finds the data pages directly.
+*   **Analogy:** Think of a dictionary. The words are physically organized from A to Z. When you look up a word, you are looking at the actual entry itself.
+*   **Performance:** It is extremely fast for range scans (e.g., ""Find all users with IDs between 100 and 200"") because the data is already physically grouped together on the disk.
+*   **Default:** In most databases (like SQL Server), the Primary Key automatically creates a clustered index.
+
+### 2. Non-Clustered Index (The Index at the Back of the Book)
+A non-clustered index is a separate structure from the actual data rows. It contains the column value you are indexing and a **pointer** (a ""bookmark"") to the actual row in the table.
+
+*   **How it works:** It acts as a lookup table. When you search, the index tells the database exactly where to find the physical row.
+*   **Analogy:** Think of the index at the back of a textbook. You find a topic (e.g., ""Photosynthesis""), and it gives you a page number (the pointer). You then have to flip to that page to read the actual content.
+*   **Performance:** Excellent for finding specific rows quickly. However, if the query needs columns that are not part of the index, the database must perform an extra step called a **""Bookmark Lookup""** or ""Key Lookup"" to fetch the rest of the data.
+*   **Quantity:** You can have many non-clustered indexes on a single table.
+
+---
+
+### Comparison Summary
+
+| Feature | Clustered Index | Non-Clustered Index |
+| :--- | :--- | :--- |
+| **Physical Order** | Physically sorts the data. | Does not sort the table data. |
+| **Quantity** | Only one per table. | Many per table. |
+| **Speed** | Faster for range searches. | Faster for specific lookups. |
+| **Size** | Small (the data *is* the index). | Larger (the index stores pointers). |
+| **Storage** | The leaf node contains the data rows. | The leaf node contains pointers to the data. |
+
+---
+
+### Which one should you use?
+*   **Use a Clustered Index** on columns that are frequently used for range searches (e.g., `Date` columns) or the column most often used as a Primary Key.
+*   **Use a Non-Clustered Index** on columns that are frequently used in `WHERE` clauses, `JOIN` conditions, or `ORDER BY` statements, but aren't your primary way of organizing the data.
+
+**Pro-Tip:** If you create a non-clustered index, you can use the `INCLUDE` keyword (in SQL Server) to add non-indexed columns to the leaf nodes. This creates a ""Covering Index,"" which allows the database to return the data without having to perform the extra ""flip to the page"" (Key Lookup) step.",
+Q45,What does the pgvector extension do to let Postgres handle similarity search on vectors?,semantic_cache,0.95,MISS,0.9349424915067917,,Q15,How does the pgvector extension add vector search to PostgreSQL?,4.353169700014405,True,True,"To understand how `pgvector` works, it helps to first understand the problem: **PostgreSQL was built for scalar data** (numbers, text, dates). Standard B-tree indexes, which power Postgres's lightning-fast lookups, are designed for ""greater than"" or ""less than"" operations. They cannot understand ""how close are these two lists of numbers in multi-dimensional space?""
+
+`pgvector` bridges this gap by adding four specific capabilities to PostgreSQL:
+
+---
+
+### 1. New Data Types (`vector`)
+`pgvector` introduces a `vector` type. A vector is simply an array of single-precision floating-point numbers (e.g., `[0.12, -0.54, 0.88...]`). 
+
+When you store data in a `vector` column, Postgres treats these embeddings as first-class citizens. You can define the dimensions (e.g., `vector(1536)` for OpenAI embeddings), and the extension handles the efficient storage and retrieval of these arrays.
+
+### 2. Distance Operators
+To perform a similarity search, you need a way to measure the ""distance"" between vectors. `pgvector` adds custom operators to Postgres that calculate this mathematically:
+
+*   **`<->` (L2 Distance / Euclidean):** Measures the straight-line distance between two points. Useful when the magnitude of the vector matters.
+*   **`<=>` (Cosine Distance):** Measures the angle between two vectors. This is the industry standard for LLMs and semantic search, as it focuses on the *direction* of the data rather than its scale.
+*   **`<#>` (Inner Product):** Measures the product of the vectors. Used in recommendation systems and some neural network architectures.
+
+**Example query:**
+```sql
+SELECT * FROM documents 
+ORDER BY embedding <=> '[0.1, 0.2, ...]' 
+LIMIT 5;
+```
+
+### 3. Approximate Nearest Neighbor (ANN) Indexing
+If you have 1 million rows, a standard search would have to calculate the distance for *every single row* (a ""Sequential Scan""). This is too slow for production.
+
+`pgvector` implements specialized index types that allow Postgres to ""guess"" the closest vectors without checking every row:
+
+*   **IVFFlat (Inverted File Flat):** It clusters your vectors into ""lists."" When you search, it only looks at the clusters closest to your target vector. It is faster to build but slightly less accurate.
+*   **HNSW (Hierarchical Navigable Small World):** This is the ""gold standard."" It creates a multi-layered graph where the algorithm jumps between nodes to narrow down the search space. It provides the best performance/accuracy tradeoff but uses more memory.
+
+### 4. Integration with the Postgres Engine
+The ""magic"" of `pgvector` is that **it is not a separate database.** Because it is an extension:
+
+*   **ACID Compliance:** Your vectors follow the same transaction rules as your regular data. If a row is deleted, the vector is gone. If a transaction fails, the vector index isn't corrupted.
+*   **Hybrid Search:** You can combine vector similarity with standard SQL filters in a single query:
+    ```sql
+    SELECT * FROM documents 
+    WHERE category = 'finance' -- Standard SQL filter
+    ORDER BY embedding <=> '[...]' -- Vector similarity
+    LIMIT 10;
+    ```
+*   **Tooling:** Any tool that talks to Postgres (Prisma, Drizzle, SQLAlchemy, Datagrip) can interact with `pgvector` immediately. You don't need to learn a new query language or maintain a separate vector database (like Pinecone or Milvus).
+
+### Summary
+`pgvector` turns Postgres into a **vector database** by:
+1.  **Storing** vectors as a native data type.
+2.  **Calculating** similarity using mathematical operators (`<=>`, `<->`).
+3.  **Indexing** the data using HNSW or IVFFlat algorithms to keep searches fast even as the dataset grows to millions of rows.",
+Q46,"In ML, what does it mean to represent data as an embedding vector?",semantic_cache,0.95,MISS,0.9127223754284052,,Q16,What is an embedding in machine learning?,4.409472599974833,True,True,"In machine learning, an **embedding** is a technique used to map high-dimensional, discrete data (like words, user IDs, or product categories) into a **low-dimensional, continuous vector space.**
+
+Think of an embedding as a **""mathematical map""** where similar items are placed close together, and dissimilar items are placed far apart.
+
+---
+
+### 1. The Core Problem: The ""Curse of Dimensionality""
+Computers cannot understand raw data like words. Historically, we used ""One-Hot Encoding"" to represent them.
+*   **The Problem:** If you have a vocabulary of 50,000 words, a one-hot vector is an array of 50,000 zeros and a single `1`.
+    *   It is **sparse** (mostly empty).
+    *   It is **massive** (inefficient).
+    *   It is **meaningless**: There is no mathematical relationship between ""cat"" and ""dog."" The distance between ""cat"" and ""dog"" is the same as the distance between ""cat"" and ""refrigerator.""
+
+### 2. The Solution: Embedding Vectors
+An embedding replaces that massive, sparse vector with a **dense** vector—a short list of decimal numbers (e.g., 256 or 512 dimensions).
+
+Each number in the vector represents a ""feature"" or an ""attribute"" of the data, though these features are often learned automatically by the model and aren't always human-interpretable.
+
+#### Example: Word Embeddings
+Imagine a 3-dimensional embedding space:
+*   **""King""** = `[0.9, 0.1, 0.8]`
+*   **""Queen""** = `[0.9, 0.9, 0.8]`
+*   **""Apple""** = `[0.1, 0.2, 0.1]`
+
+Because ""King"" and ""Queen"" share similar values in most dimensions, they are mathematically close. ""Apple"" has very different values, so it is far away.
+
+### 3. The ""Magic"" of Embeddings: Vector Arithmetic
+Because embeddings capture semantic meaning, you can actually perform math on them. A famous example from the word2vec paper is:
+
+**`Vector(""King"") - Vector(""Man"") + Vector(""Woman"") ≈ Vector(""Queen"")`**
+
+The model learns that the ""gender"" relationship is a specific direction and distance in the vector space. By subtracting the ""maleness"" from ""king"" and adding ""femaleness,"" you arrive at the vector for ""queen.""
+
+### 4. How are they created?
+Embeddings are not usually hand-coded; they are **learned**.
+1.  **Initialization:** The model starts with random numbers for each item.
+2.  **Training:** The model is given a task (e.g., ""predict the next word in a sentence"").
+3.  **Backpropagation:** If the model predicts incorrectly, it adjusts the numbers in the embeddings slightly to improve future accuracy.
+4.  **Refinement:** After seeing millions of examples, the embedding vectors shift until they perfectly capture the relationships between items.
+
+### 5. Why are they essential?
+*   **Semantic Search:** If you search for ""puppy,"" a system using embeddings will know that ""puppy"" is related to ""dog"" even if the document only contains the word ""dog.""
+*   **Recommendation Systems:** Services like Netflix or Amazon use embeddings to represent users and products. If your ""user vector"" is close to a ""movie vector,"" they recommend it to you.
+*   **Multimodality:** Modern models (like CLIP) create embeddings for both images and text in the same space. This allows you to ""search for an image using text"" because the text ""a cat sitting on a rug"" will land in the same coordinate space as an actual photo of a cat on a rug.
+
+### Summary
+Representing data as an embedding means **translating complex, abstract concepts into a coordinate system.** In this system, **meaning is represented by location.** Objects that are related in the real world end up as neighbors in the vector space.",
+Q47,What is the Cypher way to get the shortest path between two Neo4j nodes?,semantic_cache,0.95,HIT,0.9565912392664608,Q17,Q17,How do I find the shortest path between two nodes in Neo4j?,0.35488979995716363,True,False,"To find the shortest path in Neo4j, you use the built-in **`shortestPath`** function within a Cypher query. 
+
+Here are the most common ways to implement it, depending on your specific needs.
+
+---
+
+### 1. Basic Shortest Path
+If you just want the path with the fewest ""hops"" (relationships) between two nodes, use this pattern:
+
+```cypher
+MATCH (start:Person {name: 'Alice'}), (end:Person {name: 'David'})
+MATCH p = shortestPath((start)-[:KNOWS*..15]-(end))
+RETURN p
+```
+
+**Key parts of this query:**
+*   `shortestPath(...)`: This tells Neo4j to use the Breadth-First Search (BFS) algorithm to find the shortest connection.
+*   `[:KNOWS*..15]`: You **must** specify a relationship type and a depth limit. The `*..15` means ""look for a path of up to 15 hops."" Without a limit, Neo4j will throw an error to prevent memory issues.
+
+---
+
+### 2. Weighted Shortest Path (Dijkstra)
+If your relationships have ""costs"" (e.g., distance, time, or price) and you want the path with the lowest **total weight** rather than just the fewest hops, you should use the **Neo4j Graph Data Science (GDS) library**.
+
+1.  **Install/Enable GDS** (it comes standard with Neo4j Desktop or via plugin).
+2.  **Run the Dijkstra algorithm:**
+
+```cypher
+MATCH (source:Location {id: 'A'}), (target:Location {id: 'Z'})
+CALL gds.shortestPath.dijkstra.stream('myGraph', {
+    sourceNode: source,
+    targetNode: target,
+    relationshipWeightProperty: 'distance'
+})
+YIELD index, sourceNode, targetNode, totalCost, nodeIds, path
+RETURN totalCost, path
+```
+
+*Note: You must first project your graph into the GDS memory using `gds.graph.project` before running this command.*
+
+---
+
+### 3. All Shortest Paths
+Sometimes there are multiple paths that share the same shortest length. If you want to see all of them, use `allShortestPaths`:
+
+```cypher
+MATCH (start:Person {name: 'Alice'}), (end:Person {name: 'David'})
+MATCH p = allShortestPaths((start)-[:KNOWS*..15]-(end))
+RETURN p
+```
+
+---
+
+### Important Tips for Performance:
+1.  **Always use Indexes:** Ensure that the properties you are matching on (e.g., `name` or `id`) have a schema index. Otherwise, Neo4j has to perform a full label scan, which is very slow.
+    *   Create an index: `CREATE INDEX FOR (p:Person) ON (p.name)`
+2.  **Directionality:** If you don't care about the direction of the relationship (e.g., Alice knows David is the same as David knows Alice), omit the arrow:
+    *   `shortestPath((start)-[:KNOWS*]-(end))` (Undirected)
+    *   `shortestPath((start)-[:KNOWS*]->(end))` (Directed)
+3.  **Depth Limit:** Always keep the `*..n` limit as small as possible. Searching through 100+ hops in a massive graph will cause the query to time out or consume excessive memory.
+
+**Which method should you choose?**
+*   If you just need **fewest connections**: Use the built-in `shortestPath` (Method 1).
+*   If you need to **factor in distance/cost/time**: Use the GDS Dijkstra library (Method 2).",
+Q48,What are the main differences between SQL and NoSQL databases?,semantic_cache,0.95,HIT,0.9820953148323096,Q18,Q18,What is the difference between SQL and NoSQL databases?,0.3655035000410862,True,False,"The fundamental difference between SQL (Relational) and NoSQL (Non-relational/Distributed) databases lies in **how they organize data, how they scale, and the flexibility of their structure.**
+
+Here is a breakdown of the key differences:
+
+---
+
+### 1. Data Structure
+*   **SQL (Relational):** Data is stored in **tables** with rows and columns. You must define a strict schema (the structure of your data) before you insert anything. Each row represents a record, and each column represents a specific attribute.
+*   **NoSQL (Non-relational):** Data is stored in various formats, such as **documents (JSON/BSON), key-value pairs, wide-column stores, or graphs.** They are **schema-less** (or flexible), meaning you can add fields on the fly without changing the entire structure of the database.
+
+### 2. Scalability
+*   **SQL:** Typically **vertically scalable**. This means you increase capacity by adding more power (CPU, RAM, SSD) to a single server. Scaling out (adding more servers) is complex and often requires ""sharding.""
+*   **NoSQL:** Designed for **horizontal scalability**. You increase capacity by adding more servers to the database pool. This makes them ideal for massive datasets and high-traffic applications.
+
+### 3. Relationships and Queries
+*   **SQL:** Excellent for **complex queries and multi-row transactions.** SQL uses Structured Query Language, which is standardized and powerful for joining data across different tables (e.g., ""Show me all users who bought product X in the month of May"").
+*   **NoSQL:** Focuses on performance and speed for simple queries. Because data is often ""denormalized"" (nested inside a single document), you don't need complex joins. However, running complex, cross-document analytics can be more difficult.
+
+### 4. Consistency (ACID vs. BASE)
+*   **SQL:** Follows **ACID** properties (Atomicity, Consistency, Isolation, Durability). This guarantees that database transactions are processed reliably—the system is either 100% correct or it rolls back. This is essential for financial/banking applications.
+*   **NoSQL:** Generally follows the **BASE** model (Basically Available, Soft state, Eventual consistency). This prioritizes performance and availability over immediate consistency. It’s okay if the data is slightly ""stale"" for a few milliseconds, as long as the system stays fast and online.
+
+---
+
+### Comparison Summary
+
+| Feature | SQL Databases | NoSQL Databases |
+| :--- | :--- | :--- |
+| **Data Model** | Table-based | Document, Key-Value, Graph, Wide-column |
+| **Schema** | Rigid/Pre-defined | Flexible/Dynamic |
+| **Scalability** | Vertical (bigger server) | Horizontal (more servers) |
+| **Consistency** | ACID compliant | BASE model (Eventual consistency) |
+| **Best For** | Complex joins, financial data | Big data, real-time apps, content management |
+| **Examples** | MySQL, PostgreSQL, Oracle, SQL Server | MongoDB, Cassandra, Redis, DynamoDB |
+
+---
+
+### When to choose which?
+
+**Choose SQL if:**
+*   Data integrity and consistency are non-negotiable (e.g., banking, accounting).
+*   Your data structure is stable and unlikely to change frequently.
+*   You need to perform complex analytical queries across multiple related data sets.
+
+**Choose NoSQL if:**
+*   You are dealing with massive amounts of unstructured data (e.g., social media feeds, IoT sensor data).
+*   Your application requirements are evolving rapidly, and you need to change your data structure without downtime.
+*   You need high performance and massive scale across distributed cloud servers.",
+Q49,"In RAG systems, what is chunking and how does the size of the text chunks affect results?",semantic_cache,0.95,MISS,0.9104841943943254,,Q19,What is chunking in a RAG pipeline and why does chunk size matter?,4.271782300027553,True,True,"In Retrieval-Augmented Generation (RAG) systems, **chunking** is the process of breaking down large documents into smaller, manageable segments (chunks) before they are stored in a vector database.
+
+Since Large Language Models (LLMs) have a finite ""context window"" (the amount of information they can process at once) and retrieving a 500-page PDF to answer a single question is inefficient and noisy, chunking acts as the bridge between raw data and relevant retrieval.
+
+---
+
+### How Chunking Works
+1.  **Ingestion:** Raw text is processed into smaller pieces.
+2.  **Embedding:** Each chunk is converted into a numerical vector (an ""embedding"") that represents its semantic meaning.
+3.  **Storage:** These vectors are stored in a vector database.
+4.  **Retrieval:** When a user asks a question, the system searches the database for chunks that are semantically similar to the question.
+5.  **Generation:** The top-ranked chunks are sent to the LLM to generate an answer.
+
+---
+
+### How Chunk Size Affects Results
+
+Choosing the right chunk size is a trade-off between **precision** (getting exactly the right information) and **recall/context** (getting enough information to understand the answer).
+
+#### 1. Small Chunks (e.g., 100–250 tokens)
+*   **Pros:**
+    *   **Precision:** High likelihood that the chunk contains only highly relevant information, reducing ""noise.""
+    *   **Specificity:** Better at answering direct, fact-based questions (e.g., ""What is the company's return policy?"").
+*   **Cons:**
+    *   **Loss of Context:** Small chunks often lack the surrounding information (the ""why"" or ""how"") needed to fully explain a concept.
+    *   **Fragmentation:** If an answer spans two chunks, the system might only retrieve one, resulting in an incomplete response.
+
+#### 2. Large Chunks (e.g., 500–1000+ tokens)
+*   **Pros:**
+    *   **Comprehensive Context:** Better at capturing complex ideas, relationships between topics, or narrative flow.
+    *   **Less Fragmentation:** Higher probability that the full answer exists within a single retrieved chunk.
+*   **Cons:**
+    *   **Diluted Meaning:** Large chunks contain more ""noise."" If a chunk contains 500 words and only 20 are relevant to the query, the semantic embedding might be ""watered down,"" making the retrieval less accurate.
+    *   **Cost & Latency:** Sending large amounts of text to the LLM consumes more tokens (higher cost) and increases processing time.
+
+---
+
+### Common Chunking Strategies
+To optimize RAG, developers rarely use simple character counts alone. They use these advanced techniques:
+
+*   **Fixed-size Chunking with Overlap:** Dividing text into chunks of X characters but including a ""sliding window"" of overlap (e.g., 10–20% of the previous chunk). This ensures that if a sentence or idea is cut in half, the context is preserved in the subsequent chunk.
+*   **Recursive Character Splitting:** This attempts to keep paragraphs, sentences, and words together by splitting on separators in a specific order (e.g., paragraphs first, then sentences, then spaces).
+*   **Semantic Chunking:** Using an LLM or an embedding model to detect ""topic shifts."" The system creates a new chunk only when the meaning of the text changes significantly.
+*   **Agentic/Document-aware Chunking:** Using headers, Markdown structure, or specific document patterns (like an ""Executive Summary"" or ""FAQ section"") to define where chunks begin and end.
+
+---
+
+### Summary Table: The Balancing Act
+
+| Feature | Small Chunks | Large Chunks |
+| :--- | :--- | :--- |
+| **Search Accuracy** | High (focused) | Lower (diluted) |
+| **Contextual Depth** | Low | High |
+| **Cost/Performance** | Efficient | Expensive/Slow |
+| **Best For** | Fact retrieval, FAQ bots | Complex reasoning, summaries |
+
+**The Pro Tip:** Many modern RAG architectures use a **""Small-to-Big"" retrieval strategy**. You search against small, semantically dense chunks to find the exact location, but you pass the ""parent"" (the larger paragraph or section containing that chunk) to the LLM to ensure it has enough context to provide a high-quality answer.",
+Q50,How does cache entry expiration with a TTL value work?,semantic_cache,0.95,MISS,0.9225616232967236,,Q20,How does a time-to-live (TTL) setting work in a cache?,3.93555319996085,True,True,"Cache entry expiration via **Time-To-Live (TTL)** is a mechanism used to ensure data consistency by removing stale information from a cache after a specific duration.
+
+Here is a breakdown of how it works, the different implementation strategies, and the trade-offs involved.
+
+---
+
+### 1. The Core Concept
+When a piece of data is stored in the cache, it is assigned a **timestamp** or a **countdown timer**. The TTL defines how long that entry is considered ""fresh.""
+
+*   **Logic:** `Expiration Time = Current Time + TTL`
+*   **Validation:** Every time a client requests the data, the cache system checks: `Current Time > Expiration Time`. 
+    *   If **True**: The cache treats it as a ""cache miss,"" deletes the entry, and (usually) fetches new data from the source (the database).
+    *   If **False**: The cache returns the data (""cache hit"").
+
+---
+
+### 2. Implementation Strategies
+There are two main ways the system handles the actual removal of expired data:
+
+#### A. Passive Expiration (Lazy Deletion)
+The cache does not proactively look for expired items. Instead, it checks the TTL only when someone tries to access that specific key.
+*   **Pros:** Very efficient; the system doesn't waste CPU cycles scanning the whole cache.
+*   **Cons:** If an item is never requested again, it sits in memory forever, potentially leading to memory leaks if you have millions of stagnant keys.
+
+#### B. Active Expiration (Proactive Deletion)
+The system runs a background process (a ""reaper"" or ""janitor"" thread) that periodically scans the cache to remove expired items.
+*   **Pros:** Keeps memory footprint lean by removing unused, expired data.
+*   **Cons:** Consumes CPU and can introduce performance spikes if the background process tries to clear too much at once.
+*   **Common implementation (e.g., Redis):** Instead of scanning every key, the system selects a random sample of keys with expiration sets, deletes the ones that are expired, and repeats the process if more than 25% of the sample was expired.
+
+---
+
+### 3. The Lifecycle of a TTL Request
+1.  **Request:** User asks for `User_123`.
+2.  **Lookup:** The cache checks the key `User_123`.
+3.  **Check:** 
+    *   Does the key exist?
+    *   Has the TTL expired?
+4.  **Action:**
+    *   **If valid:** Return data to the user.
+    *   **If expired:** Delete the key, fetch the latest data from the database, store the new data with a *new* TTL, and return it to the user.
+
+---
+
+### 4. Key Challenges & Considerations
+
+*   **Cache Stampede (Thundering Herd):** If a very popular key (e.g., the homepage configuration) expires, thousands of concurrent requests might see the ""miss"" at the exact same time. They all rush to the database to rebuild the cache, potentially crashing the database.
+    *   *Solution:* **Locking/Mutex** (only one process updates the cache) or **Probabilistic Early Recomputation** (refreshing the key *before* it expires).
+*   **Clock Skew:** If you are using a distributed system (multiple servers), your cache servers must have synchronized clocks (usually via NTP). If one server thinks it is 10:00 and another thinks it is 10:05, you will get inconsistent expiration behavior.
+*   **Stale Data:** A short TTL keeps data fresh but increases database load. A long TTL reduces database load but risks users seeing outdated information. Choosing the right TTL is a balancing act based on how often your data changes.
+
+### Summary
+TTL is a **""self-destruct"" timer** for data. It balances the need for fast performance (keeping data in memory) with the need for data accuracy (making sure we don't serve data that has changed in the underlying database).",

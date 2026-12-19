@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from src.config import QDRANT_COLLECTION_NAME
 from src.qdrant_store import get_qdrant_client
 
+COLLECTION_NAME = QDRANT_COLLECTION_NAME
 
 def format_ts(ts: float | None) -> str | None:
     """Convert a Unix timestamp to a readable UTC ISO string"""
@@ -15,11 +16,11 @@ def format_ts(ts: float | None) -> str | None:
 def main() -> None:
     client = get_qdrant_client()
     try:
-        total = client.count(collection_name=QDRANT_COLLECTION_NAME).count
+        total = client.count(collection_name=COLLECTION_NAME).count
         print(f"Total entries: {total}\n")
 
         records, _ = client.scroll(
-            collection_name=QDRANT_COLLECTION_NAME,
+            collection_name=COLLECTION_NAME,
             limit=10,
             with_payload=True,
         )
@@ -27,7 +28,8 @@ def main() -> None:
             payload = record.payload or {}
             print("ID:      ", record.id)
             print("Question:", payload.get("question"))
-            print("Answer:  ", payload.get("answer"))
+            print("QuestionID:  ", payload.get("question_id"))
+            # print("Answer:  ", payload.get("answer"))
             print("Created: ", format_ts(payload.get("created_at")))
             print("Expires: ", format_ts(payload.get("expires_at")))
             print("-" * 50)
